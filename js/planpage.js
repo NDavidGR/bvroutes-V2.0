@@ -138,20 +138,23 @@
     return { lines: out, added, removed };
   }
   // Inserta la línea f en out justo después de la parada más cercana ya puesta (sin resolver: al final; sin coordenadas: antes de las sin resolver).
-  // Una línea que YA pertenece a la ruta (ruta con orden) se coloca por su posición en la ruta: después de la línea del Output con la posición
-  // inmediatamente menor (o antes de la de posición inmediatamente mayor). Las que no están en la ruta se colocan por cercanía (placeNear).
+  // Una línea que YA pertenece a la ruta (ruta con orden) se coloca según su posición en la ruta, mirando el Output tal como está (que puede
+  // seguir un orden del día distinto al de la ruta): va donde menos paradas queden en desorden respecto a la ruta (si empata, lo más temprano).
+  // Las que no están en la ruta se colocan por cercanía (placeNear).
   function place(out, f) {
     const pos = (isOrdered() && f.stop_id && f.status === 'route') ? posOf(f.stop_id) : null;
     if (pos != null) {
-      let lo = -1, loP = -Infinity, hi = -1, hiP = Infinity;
-      out.forEach((o, i) => {
-        if (!o.stop_id || o.status !== 'route') return;
-        const q = posOf(o.stop_id); if (q == null) return;
-        if (q < pos && q > loP) { loP = q; lo = i; }
-        if (q > pos && q < hiP) { hiP = q; hi = i; }
-      });
-      if (lo >= 0) { out.splice(lo + 1, 0, f); return; }
-      if (hi >= 0) { out.splice(hi, 0, f); return; }
+      const q = out.map(o => (o.stop_id && o.status === 'route') ? posOf(o.stop_id) : null);
+      if (q.some(v => v != null)) {
+        let best = Infinity, at = out.length;
+        for (let k = 0; k <= out.length; k++) {
+          let cost = 0;
+          for (let i = 0; i < k; i++) if (q[i] != null && q[i] > pos) cost++;
+          for (let i = k; i < out.length; i++) if (q[i] != null && q[i] < pos) cost++;
+          if (cost < best) { best = cost; at = k; }
+        }
+        out.splice(at, 0, f); return;
+      }
     }
     placeNear(out, f);
   }
