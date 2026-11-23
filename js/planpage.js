@@ -133,11 +133,28 @@
     let added = 0;
     fresh.filter(f => !used.has(f)).forEach(f => {            // las nuevas, en el orden natural de la ruta
       added++;
-      placeNear(out, f);
+      place(out, f);
     });
     return { lines: out, added, removed };
   }
   // Inserta la línea f en out justo después de la parada más cercana ya puesta (sin resolver: al final; sin coordenadas: antes de las sin resolver).
+  // Una línea que YA pertenece a la ruta (ruta con orden) se coloca por su posición en la ruta: después de la línea del Output con la posición
+  // inmediatamente menor (o antes de la de posición inmediatamente mayor). Las que no están en la ruta se colocan por cercanía (placeNear).
+  function place(out, f) {
+    const pos = (isOrdered() && f.stop_id && f.status === 'route') ? posOf(f.stop_id) : null;
+    if (pos != null) {
+      let lo = -1, loP = -Infinity, hi = -1, hiP = Infinity;
+      out.forEach((o, i) => {
+        if (!o.stop_id || o.status !== 'route') return;
+        const q = posOf(o.stop_id); if (q == null) return;
+        if (q < pos && q > loP) { loP = q; lo = i; }
+        if (q > pos && q < hiP) { hiP = q; hi = i; }
+      });
+      if (lo >= 0) { out.splice(lo + 1, 0, f); return; }
+      if (hi >= 0) { out.splice(hi, 0, f); return; }
+    }
+    placeNear(out, f);
+  }
   function placeNear(out, f) {
     if (!f.stop_id) { out.push(f); return; }
     const st = BV.state.stops.get(f.stop_id);
@@ -156,7 +173,7 @@
   // Una línea que acaba de quedar resuelta o agregada a la ruta deja el final y va a su lugar (junto a la más cercana).
   function relocate(i) {
     const lines = cur().lines, l = lines[i]; if (!l || !l.stop_id) return;
-    lines.splice(i, 1); placeNear(lines, l);
+    lines.splice(i, 1); place(lines, l);
   }
 
   /* ---------- pantalla ---------- */
