@@ -13,6 +13,7 @@
   let data = {};            // route -> { total, plotted:[{stop,order,key}], missing:[{name,order}], items:[{key,order,name,tail,loc}] }
   let rowsNow = [];         // filas de day_plans de la fecha (copia local; los cambios de orden se aplican aquí al instante)
   let sel = null;           // { r, key }: parada seleccionada en el panel
+  let dragging = false, dragEnd = 0;   // arrastre en curso (el sondeo no redibuja el panel)
   let pending = 0;          // guardados de orden en curso (mientras haya, el sondeo no pisa la pantalla)
   const saveQ = new Map();  // ruta -> cadena de guardados (uno tras otro)
   const on = new Set();
@@ -47,7 +48,7 @@
     }).join('');
   }
 
-  // Panel derecho: paradas de las rutas prendidas en el orden del día. Tocar una la selecciona (se resalta su pin) y aparecen los controles para moverla.
+  // Panel derecho: paradas de las rutas prendidas en el orden del día. Tocar una la selecciona (se resalta su pin); se cambia el orden arrastrándola desde el asa ⠿.
   function missing() {
     const act = BV.state.routes.map(r => r.id).filter(r => on.has(r));
     if (!act.length) { $('mp-miss-sub').textContent = '—'; $('mp-miss').innerHTML = '<p class="muted small">Prende una o más rutas para ver y cambiar su orden.</p>'; return; }
@@ -57,9 +58,7 @@
       h += `<div class="mp-mg" style="--c:${col(r)}">${label(r)} · ${d.items.length} paradas${d.missing.length ? ' · ' + d.missing.length + ' sin ubicar' : ''}</div>` + d.items.map(it => {
         const isSel = sel && sel.r === r && sel.key === it.key;
         return `<div class="mp-it${isSel ? ' sel' : ''}${it.loc ? '' : ' noloc'}" data-r="${esc(r)}" data-key="${esc(it.key)}" style="--c:${col(r)}">
-          <span class="mp-n">${it.order}</span><span class="mp-nm">${esc(it.name)}${it.tail ? ' <small>/ ' + esc(it.tail) + '</small>' : ''}</span>${it.loc ? '' : '<span class="mp-nl">sin ubicar</span>'}
-          ${isSel ? `<div class="mp-ctl"><button class="btn-ghost" data-act="up" aria-label="Subir una posición">↑</button><button class="btn-ghost" data-act="down" aria-label="Bajar una posición">↓</button>
-            <label>posición <input type="number" inputmode="numeric" min="1" max="${d.items.length}" value="${it.order}" aria-label="Posición nueva"></label><button class="btn" data-act="go">Mover</button></div>` : ''}
+          <b class="grip" title="Arrastra para cambiar el orden">⠿</b><span class="mp-n">${it.order}</span><span class="mp-nm">${esc(it.name)}${it.tail ? ' <small>/ ' + esc(it.tail) + '</small>' : ''}</span>${it.loc ? '' : '<span class="mp-nl">sin ubicar</span>'}
         </div>`;
       }).join('');
     });
@@ -99,6 +98,40 @@
     sel = { r, key }; refreshAll(false); scrollToSel(); showInfo(r, key, false);
     pending++;
     saveQ.set(r, (saveQ.get(r) || Promise.resolve()).then(() => persistMove(r, key, to)).catch(e => { toast('No se guardó el cambio: ' + (e.message || e), 'err'); needSync = true; }).then(() => { pending--; if (!pending && needSync) { needSync = false; fetchPlans(false); } }));
+  }
+  // Arrastrar para reordenar (como en el Plan): solo desde el asa ⠿, solo dentro de la misma ruta.
+  function enableDrag() {
+    const box = $('mp-miss'), sc = $('mp-side'); let drag = null, raf = 0;
+    const rowsOf = r => [...box.querySelectorAll('.mp-it')].filter(x => x.dataset.r === r);
+    const clear = () => box.querySelectorAll('.dragging,.drop-before,.drop-after').forEach(l => l.classList.remove('dragging', 'drop-before', 'drop-after'));
+    const mark = () => {
+      clear(); drag.row.classList.add('dragging'); let t = null, after = false;
+      for (const l of rowsOf(drag.r)) { if (l === drag.row) continue; const rc = l.getBoundingClientRect(); t = l; if (drag.y < rc.top + rc.height / 2) { after = false; break; } after = true; }
+      drag.t = t; drag.after = after; if (t) t.classList.add(after ? 'drop-after' : 'drop-before');
+    };
+    const loop = () => {
+      if (!drag) return; const rc = sc.getBoundingClientRect();
+      if (drag.y < rc.top + 40) sc.scrollTop -= Math.ceil((rc.top + 40 - drag.y) / 4); else if (drag.y > rc.bottom - 40) sc.scrollTop += Math.ceil((drag.y - (rc.bottom - 40)) / 4);
+      mark(); raf = requestAnimationFrame(loop);
+    };
+    const stop = () => { cancelAnimationFrame(raf); clear(); dragging = false; dragEnd = Date.now(); };
+    box.addEventListener('pointerdown', e => {
+      const g = e.target.closest('.grip'); if (!g || e.button > 0) return; e.preventDefault();
+      try { g.setPointerCapture(e.pointerId); } catch (_) { /* sin captura */ }
+      const row = g.closest('.mp-it'); dragging = true;
+      drag = { row, r: row.dataset.r, key: row.dataset.key, pid: e.pointerId, y: e.clientY, t: null, after: false };
+      mark(); raf = requestAnimationFrame(loop);
+    });
+    box.addEventListener('pointermove', e => { if (drag && e.pointerId === drag.pid) drag.y = e.clientY; });
+    box.addEventListener('pointercancel', () => { if (!drag) return; stop(); drag = null; });
+    box.addEventListener('pointerup', e => {
+      if (!drag || e.pointerId !== drag.pid) return; const d = drag; drag = null; stop();
+      if (!d.t) return;
+      const items = (data[d.r] || { items: [] }).items, from = items.findIndex(x => x.key === d.key), tIdx = items.findIndex(x => x.key === d.t.dataset.key);
+      if (from < 0 || tIdx < 0) return;
+      let slot = tIdx + (d.after ? 1 : 0); if (slot > from) slot--;
+      moveLine(d.r, d.key, slot + 1);
+    });
   }
   let needSync = false;
   // Guarda releyendo la fila actual (por si cambió en otra pestaña) y moviendo la parada por su identidad; solo cambia el orden de las líneas.
@@ -149,10 +182,10 @@
   function refreshAll(fit) { toolbar(); missing(); draw(fit); }
 
   async function fetchPlans(quiet) {
-    if (pending) return;
+    if (pending || dragging) return;
     try {
       const rows = await BV.data.loadPlansForDate(date);
-      if (pending) return;                                          // empezó un guardado mientras se leía: manda lo de pantalla
+      if (pending || dragging) return;                              // empezó un guardado mientras se leía: manda lo de pantalla
       rowsNow = rows;
       const s = JSON.stringify(rows.map(r => [r.route_id, r.lines]));
       const changed = s !== sig; sig = s;
@@ -212,23 +245,12 @@
     $('mp-none').onclick = () => { on.clear(); refreshAll(false); };
     $('mp-line').addEventListener('change', () => { layers.forEach((_, r) => clearLayer(r)); draw(false); });
     $('mp-miss').addEventListener('click', e => {
+      if (e.target.closest('.grip') || Date.now() - dragEnd < 300) return;       // el soltar de un arrastre no cuenta como clic
       const row = e.target.closest('.mp-it'); if (!row) return;
-      const r = row.dataset.r, key = row.dataset.key, act = e.target.closest('[data-act]');
-      const it = data[r] && data[r].items.find(x => x.key === key); if (!it) return;
-      if (act) {
-        if (act.dataset.act === 'up') moveLine(r, key, it.order - 1);
-        else if (act.dataset.act === 'down') moveLine(r, key, it.order + 1);
-        else { const v = Number(row.querySelector('input').value); if (Number.isFinite(v) && v >= 1) moveLine(r, key, v); else toast('Escribe un número de posición', 'err'); }
-        return;
-      }
-      if (e.target.closest('input,label')) return;
+      const r = row.dataset.r, key = row.dataset.key;
       if (sel && sel.r === r && sel.key === key) deselect(); else select(r, key, false);
     });
-    $('mp-miss').addEventListener('keydown', e => {
-      if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
-      const row = e.target.closest('.mp-it'), v = Number(e.target.value);
-      if (row && Number.isFinite(v) && v >= 1) moveLine(row.dataset.r, row.dataset.key, v);
-    });
+    enableDrag();
     $('mp-refresh').onclick = () => fullReload();
     $('mp-share').onclick = share;
     $('sh-close').onclick = () => $('dlg-share').close();
