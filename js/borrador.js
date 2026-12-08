@@ -15,16 +15,16 @@
     snap.routes.forEach(r => {
       const arr = cur[r.id];
       if (!arr || !arr.some((k, i) => k !== i)) return;                 // ruta sin cambios: no se incluye
-      lines.push(r.label + ' — orden propuesto');
+      lines.push(r.label + ' — proposed order');
       arr.forEach((k, i) => {
         const it = r.items[k];
-        const mv = touched.has(r.id + ':' + k) && k !== i ? ` ← movida (antes #${k + 1})` : '';
+        const mv = touched.has(r.id + ':' + k) && k !== i ? ` ← moved (was #${k + 1})` : '';
         lines.push(`${i + 1}. ${it.name}${it.tail ? ' / ' + it.tail : ''}${mv}`);
       });
       lines.push('');
     });
-    if (!lines.length) return 'No moví ninguna parada.';
-    return ['Propuesta sobre la copia del ' + snap.plan_date, ''].concat(lines).join('\n').trim();
+    if (!lines.length) return 'No stops moved.';
+    return ['Proposal based on the copy of ' + snap.plan_date, ''].concat(lines).join('\n').trim();
   }
   const isPerm = (arr, n) => Array.isArray(arr) && arr.length === n && new Set(arr).size === n && arr.every(k => Number.isInteger(k) && k >= 0 && k < n);
 
@@ -66,7 +66,7 @@
   function renderList() {
     const box = $('bo-list'), top = box.scrollTop;
     const act = snap.routes.filter(r => on.has(r.id));
-    if (!act.length) { box.innerHTML = '<p class="bo-empty">Prende una o más rutas arriba para ver sus paradas.</p>'; return; }
+    if (!act.length) { box.innerHTML = '<p class="bo-empty">Turn on one or more routes above to see their stops.</p>'; return; }
     box.innerHTML = act.map(r => {
       const n = r.items.length, moved = cur[r.id].filter((k, i) => k !== i).length;
       const rows = cur[r.id].map((k, i) => {
@@ -74,12 +74,12 @@
         return `<div class="bo-row${isSel ? ' sel' : ''}" data-r="${esc(r.id)}" data-k="${k}" style="--c:${esc(r.color)}">
           <span class="bo-n">${i + 1}</span>
           <span class="bo-name">${esc(it.name)}${it.tail ? ' <small>/ ' + esc(it.tail) + '</small>' : ''}</span>
-          ${was ? `<span class="bo-tag">antes #${k + 1}</span>` : ''}${it.lat == null ? '<span class="bo-noloc">sin ubicar</span>' : ''}
-          ${isSel ? `<div class="bo-ctl"><button class="btn-ghost" data-act="up" aria-label="Subir una posición">↑</button><button class="btn-ghost" data-act="down" aria-label="Bajar una posición">↓</button>
-            <label>a la posición <input type="number" inputmode="numeric" min="1" max="${n}" value="${i + 1}" aria-label="Posición nueva"></label><button class="btn" data-act="go">Mover</button></div>` : ''}
+          ${was ? `<span class="bo-tag">was #${k + 1}</span>` : ''}${it.lat == null ? '<span class="bo-noloc">no location</span>' : ''}
+          ${isSel ? `<div class="bo-ctl"><button class="btn-ghost" data-act="up" aria-label="Move up one">↑</button><button class="btn-ghost" data-act="down" aria-label="Move down one">↓</button>
+            <label>to position <input type="number" inputmode="numeric" min="1" max="${n}" value="${i + 1}" aria-label="New position"></label><button class="btn" data-act="go">Move</button></div>` : ''}
         </div>`;
       }).join('');
-      return `<div class="bo-rh" style="--c:${esc(r.color)}"><span>${esc(r.label)}</span><small>${n} paradas${moved ? ' · ' + moved + ' cambiaron de lugar' : ''}</small></div>${rows}`;
+      return `<div class="bo-rh" style="--c:${esc(r.color)}"><span>${esc(r.label)}</span><small>${n} stops${moved ? ' · ' + moved + ' moved' : ''}</small></div>${rows}`;
     }).join('');
     box.scrollTop = top;
   }
@@ -109,7 +109,7 @@
     const L = layers.get(sel.r), m = L && L.markers.get(sel.k);
     if (!m) { info.close(); return; }
     const it = routeOf(sel.r).items[sel.k];
-    info.setContent(`<div class="iw"><small>${esc(routeOf(sel.r).label)} · parada #${posOf(sel.r, sel.k)}</small><b>${esc(it.name)}${it.tail ? ' / ' + esc(it.tail) : ''}</b></div>`);
+    info.setContent(`<div class="iw"><small>${esc(routeOf(sel.r).label)} · stop #${posOf(sel.r, sel.k)}</small><b>${esc(it.name)}${it.tail ? ' / ' + esc(it.tail) : ''}</b></div>`);
     info.open({ map, anchor: m });
   }
   function draw() {
@@ -148,7 +148,7 @@
       window.__bvBor = ok;
       const s = document.createElement('script');
       s.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(key) + '&v=weekly&libraries=marker&callback=__bvBor&loading=async';
-      s.onerror = () => no(new Error('No cargó Google Maps'));
+      s.onerror = () => no(new Error('Google Maps did not load'));
       document.head.appendChild(s);
     });
   }
@@ -163,7 +163,7 @@
     const t = $('out-text').value;
     try { await navigator.clipboard.writeText(t); }
     catch (e) { $('out-text').select(); document.execCommand('copy'); }
-    toast('Copiado');
+    toast('Copied');
   }
 
   /* ---------- arranque ---------- */
@@ -178,14 +178,14 @@
     $('bo-none').onclick = () => { on.clear(); sel = null; renderAll(false); };
     $('bo-line').addEventListener('change', () => draw());
     $('bo-reset').onclick = () => {
-      if (!touched.size && snap.routes.every(r => cur[r.id].every((k, i) => k === i))) { toast('No hay cambios que deshacer'); return; }
-      if (!confirm('¿Deshacer todos tus cambios y volver al orden original?')) return;
+      if (!touched.size && snap.routes.every(r => cur[r.id].every((k, i) => k === i))) { toast('Nothing to undo'); return; }
+      if (!confirm('Undo all your changes and go back to the original order?')) return;
       snap.routes.forEach(r => { cur[r.id] = r.items.map((_, i) => i); }); touched.clear(); sel = null; save(); renderAll(false);
     };
     $('bo-out').onclick = showOut;
     $('out-copy').onclick = copyOut;
     $('out-close').onclick = () => $('dlg-out').close();
-    $('out-share').onclick = async () => { try { await navigator.share({ title: 'Mi orden propuesto', text: $('out-text').value }); } catch (e) { /* canceló */ } };
+    $('out-share').onclick = async () => { try { await navigator.share({ title: 'My proposed order', text: $('out-text').value }); } catch (e) { /* canceló */ } };
     $('bo-list').addEventListener('click', e => {
       const row = e.target.closest('.bo-row'); if (!row) return;
       const r = row.dataset.r, k = Number(row.dataset.k), act = e.target.closest('[data-act]');
@@ -193,7 +193,7 @@
         const pos = posOf(r, k);
         if (act.dataset.act === 'up') move(r, k, pos - 1);
         else if (act.dataset.act === 'down') move(r, k, pos + 1);
-        else { const v = Number(row.querySelector('input').value); if (Number.isFinite(v) && v >= 1) move(r, k, v); else toast('Escribe un número de posición', 'err'); }
+        else { const v = Number(row.querySelector('input').value); if (Number.isFinite(v) && v >= 1) move(r, k, v); else toast('Type a position number', 'err'); }
         return;
       }
       if (e.target.closest('input,label')) return;
@@ -210,19 +210,19 @@
   const fail = t => { const m = $('bo-msg'); m.hidden = false; m.textContent = t; };
 
   async function start() {
-    if (!/^[0-9a-f-]{36}$/i.test(code)) { fail('Este enlace no es válido. Pídele a David uno nuevo.'); return; }
+    if (!/^[0-9a-f-]{36}$/i.test(code)) { fail('This link is not valid. Ask David for a new one.'); return; }
     let data = null;
     try { const r = await BV.sb.rpc('get_shared_day', { p_id: code }); if (r.error) throw r.error; data = r.data; }
-    catch (e) { fail('No se pudo abrir la copia: ' + (e.message || e)); return; }
-    if (!data || !Array.isArray(data.routes)) { fail('Este enlace venció o no existe. Pídele a David uno nuevo.'); return; }
+    catch (e) { fail('Could not open the copy: ' + (e.message || e)); return; }
+    if (!data || !Array.isArray(data.routes)) { fail('This link has expired or does not exist. Ask David for a new one.'); return; }
     snap = data; restore();
     snap.routes.forEach(r => on.add(r.id));
     const [y, m, d] = String(snap.plan_date).split('-').map(Number);
-    $('bo-meta').textContent = 'Copia del ' + new Date(y, m - 1, d).toLocaleDateString('es-US', { weekday: 'short', day: 'numeric', month: 'short' }) +
-      ' · vence ' + new Date(snap.expires_at).toLocaleString('es-US', { weekday: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    $('bo-meta').textContent = 'Copy of ' + new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' }) +
+      ' · expires ' + new Date(snap.expires_at).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
     $('bo').hidden = false; wire(); renderBar(); renderList();
     const mm = $('bo-mapmsg');
-    if (!snap.mapsKey) { mm.hidden = false; mm.textContent = 'Esta copia no trae la llave del mapa. Pídele a David una nueva.'; return; }
+    if (!snap.mapsKey) { mm.hidden = false; mm.textContent = 'This copy does not include the map key. Ask David for a new one.'; return; }
     try {
       await loadMaps(snap.mapsKey);
       map = new google.maps.Map($('bo-map'), { center: C.MAP_CENTER, zoom: C.MAP_ZOOM, mapId: C.MAP_ID, streetViewControl: false, fullscreenControl: false, mapTypeControl: false, clickableIcons: false, gestureHandling: 'greedy' });
@@ -230,7 +230,7 @@
       if (snap.depot) { const el = document.createElement('div'); el.className = 'apin'; el.style.setProperty('--c', '#FFC107'); el.style.setProperty('--t', '#14110d'); el.textContent = 'BV'; depotMk = new google.maps.marker.AdvancedMarkerElement({ map, position: { lat: snap.depot.lat, lng: snap.depot.lng }, content: el, zIndex: 5 }); }
       map.addListener('click', () => { sel = null; renderList(); draw(); });
       renderAll(true);
-    } catch (e) { mm.hidden = false; mm.textContent = 'El mapa no cargó: ' + (e.message || e); }
+    } catch (e) { mm.hidden = false; mm.textContent = 'The map did not load: ' + (e.message || e); }
   }
   window.__BVBOR_TEST = { moveInArr, outputText, isPerm };
   document.addEventListener('DOMContentLoaded', start);
