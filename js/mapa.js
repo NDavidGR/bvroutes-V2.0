@@ -10,7 +10,11 @@
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 
   let date = /^\d{4}-\d{2}-\d{2}$/.test(qs.get('date') || '') ? qs.get('date') : today();
-  let data = {};            // route -> { total, plotted:[{stop,order}], missing:[{name,order}] }
+  let data = {};            // route -> { total, plotted:[{stop,order,key}], missing:[{name,order}], items:[{key,order,name,tail,loc}] }
+  let rowsNow = [];         // filas de day_plans de la fecha (copia local; los cambios de orden se aplican aquí al instante)
+  let sel = null;           // { r, key }: parada seleccionada en el panel
+  let pending = 0;          // guardados de orden en curso (mientras haya, el sondeo no pisa la pantalla)
+  const saveQ = new Map();  // ruta -> cadena de guardados (uno tras otro)
   const on = new Set();
   const layers = new Map(); // route -> { markers, line, sig }
   let map = null, info = null, sig = '', fullTick = 0, mapOk = false;
@@ -19,16 +23,18 @@
   const label = r => r === '9' ? '2WPB' : 'R' + r;
 
   const tailOf = raw => { const i = String(raw || '').indexOf('/'); return i < 0 ? '' : raw.slice(i + 1).trim().toUpperCase(); };
+  const keyOf = l => l.stop_id ? 's:' + l.stop_id : 'r:' + l.raw;
   function build(rows) {
     const out = {};
-    BV.state.routes.forEach(r => { out[r.id] = { total: 0, plotted: [], missing: [] }; });
+    BV.state.routes.forEach(r => { out[r.id] = { total: 0, plotted: [], missing: [], items: [] }; });
     rows.forEach(row => {
       const d = out[row.route_id]; if (!d) return;
       (row.lines || []).forEach((l, i) => {
         d.total++;
-        const s = l.stop_id ? BV.state.stops.get(l.stop_id) : null;
-        if (s && s.lat != null) d.plotted.push({ stop: s, order: i + 1, tail: tailOf(l.raw) });
-        else d.missing.push({ name: s ? s.name : l.raw, order: i + 1 });
+        const s = l.stop_id ? BV.state.stops.get(l.stop_id) : null, key = keyOf(l), tail = tailOf(l.raw), name = s ? s.name : l.raw;
+        if (s && s.lat != null) d.plotted.push({ stop: s, order: i + 1, tail, key });
+        else d.missing.push({ name, order: i + 1 });
+        d.items.push({ key, order: i + 1, name, tail, loc: !!(s && s.lat != null) });
       });
     });
     return out;
@@ -41,16 +47,70 @@
     }).join('');
   }
 
+  // Panel derecho: paradas de las rutas prendidas en el orden del día. Tocar una la selecciona (se resalta su pin) y aparecen los controles para moverla.
   function missing() {
     const act = BV.state.routes.map(r => r.id).filter(r => on.has(r));
-    if (!act.length) { $('mp-miss-sub').textContent = '—'; $('mp-miss').innerHTML = '<p class="muted small">Prende una o más rutas para ver qué paradas no tienen pin.</p>'; return; }
-    let total = 0, h = '';
+    if (!act.length) { $('mp-miss-sub').textContent = '—'; $('mp-miss').innerHTML = '<p class="muted small">Prende una o más rutas para ver y cambiar su orden.</p>'; return; }
+    let nMiss = 0, h = '';
     act.forEach(r => {
-      const d = data[r]; if (!d || !d.missing.length) return; total += d.missing.length;
-      h += `<div class="mp-mg" style="--c:${col(r)}">${label(r)} · ${d.missing.length}</div>` + d.missing.map(m => `<div class="mp-mi" style="--c:${col(r)}">#${m.order} ${esc(m.name)}</div>`).join('');
+      const d = data[r]; if (!d || !d.items.length) return; nMiss += d.missing.length;
+      h += `<div class="mp-mg" style="--c:${col(r)}">${label(r)} · ${d.items.length} paradas${d.missing.length ? ' · ' + d.missing.length + ' sin ubicar' : ''}</div>` + d.items.map(it => {
+        const isSel = sel && sel.r === r && sel.key === it.key;
+        return `<div class="mp-it${isSel ? ' sel' : ''}${it.loc ? '' : ' noloc'}" data-r="${esc(r)}" data-key="${esc(it.key)}" style="--c:${col(r)}">
+          <span class="mp-n">${it.order}</span><span class="mp-nm">${esc(it.name)}${it.tail ? ' <small>/ ' + esc(it.tail) + '</small>' : ''}</span>${it.loc ? '' : '<span class="mp-nl">sin ubicar</span>'}
+          ${isSel ? `<div class="mp-ctl"><button class="btn-ghost" data-act="up" aria-label="Subir una posición">↑</button><button class="btn-ghost" data-act="down" aria-label="Bajar una posición">↓</button>
+            <label>posición <input type="number" inputmode="numeric" min="1" max="${d.items.length}" value="${it.order}" aria-label="Posición nueva"></label><button class="btn" data-act="go">Mover</button></div>` : ''}
+        </div>`;
+      }).join('');
     });
-    $('mp-miss-sub').textContent = total ? `${total} parada${total !== 1 ? 's' : ''} sin ubicar` : 'Todas ubicadas';
-    $('mp-miss').innerHTML = h || '<p class="muted small">Todas las paradas de este día tienen coordenada.</p>';
+    $('mp-miss-sub').textContent = nMiss ? `${nMiss} parada${nMiss !== 1 ? 's' : ''} sin ubicar (marcadas en la lista)` : 'Todas ubicadas';
+    $('mp-miss').innerHTML = h || '<p class="muted small">Las rutas prendidas no tienen paradas este día.</p>';
+  }
+
+  // ---- selección (lista <-> mapa) y mover
+  const moveArr = (arr, from, to) => { const a = arr.slice(); const [x] = a.splice(from, 1); a.splice(to, 0, x); return a; };
+  function pinOf(r, key) { const L = layers.get(r); return L && L.pins.get(key); }
+  function showInfo(r, key, pan) {
+    if (!map || !info) return;
+    const pn = pinOf(r, key), it = (data[r] ? data[r].items : []).find(x => x.key === key);
+    if (!pn || !it) { info.close(); return; }
+    info.setContent(`<div class="iw"><small>Ruta ${esc(r)} · parada #${it.order}</small><b>${esc(it.name)}${it.tail ? ' / ' + esc(it.tail) : ''}</b></div>`);
+    info.open({ map, anchor: pn.m });
+    if (pan) map.panTo(pn.m.position);
+  }
+  function markSel() { layers.forEach((L, r) => L.pins.forEach((pn, key) => pn.el.classList.toggle('selpin', !!(sel && sel.r === r && sel.key === key)))); }
+  function scrollToSel() {
+    if (!sel) return;
+    const el = [...$('mp-miss').querySelectorAll('.mp-it')].find(x => x.dataset.r === sel.r && x.dataset.key === sel.key);
+    if (el) el.scrollIntoView({ block: 'nearest' });
+  }
+  function select(r, key, fromMap) {
+    sel = { r, key }; missing(); markSel(); scrollToSel(); showInfo(r, key, !fromMap);
+  }
+  function deselect() { sel = null; missing(); markSel(); if (info) info.close(); }
+
+  function moveLine(r, key, newPos) {
+    const row = rowsNow.find(x => x.route_id === r); if (!row) return;
+    const from = (row.lines || []).findIndex(l => keyOf(l) === key); if (from < 0) return;
+    const to = Math.max(0, Math.min(row.lines.length - 1, Math.round(newPos) - 1));
+    if (!Number.isFinite(to) || to === from) return;
+    row.lines = moveArr(row.lines, from, to);                     // al instante en pantalla
+    data = build(rowsNow); sig = JSON.stringify(rowsNow.map(x => [x.route_id, x.lines]));
+    sel = { r, key }; refreshAll(false); scrollToSel(); showInfo(r, key, false);
+    pending++;
+    saveQ.set(r, (saveQ.get(r) || Promise.resolve()).then(() => persistMove(r, key, to)).catch(e => { toast('No se guardó el cambio: ' + (e.message || e), 'err'); needSync = true; }).then(() => { pending--; if (!pending && needSync) { needSync = false; fetchPlans(false); } }));
+  }
+  let needSync = false;
+  // Guarda releyendo la fila actual (por si cambió en otra pestaña) y moviendo la parada por su identidad; solo cambia el orden de las líneas.
+  async function persistMove(r, key, to) {
+    const { data: cur, error } = await BV.sb.from('day_plans').select('*').eq('plan_date', date).eq('route_id', r).maybeSingle();
+    if (error) throw error;
+    if (!cur) throw new Error('el plan de esa ruta ya no existe');
+    const lines = cur.lines || [], from = lines.findIndex(l => keyOf(l) === key);
+    if (from < 0) { needSync = true; throw new Error('esa parada ya no está en el plan de la ruta'); }
+    const dest = Math.max(0, Math.min(lines.length - 1, to));
+    if (from === dest) return;
+    await BV.data.savePlan({ plan_date: cur.plan_date, route_id: cur.route_id, input_text: cur.input_text, lines: moveArr(lines, from, dest), route_snapshot: cur.route_snapshot, organized_at: cur.organized_at });
   }
 
   function clearLayer(r) { const L = layers.get(r); if (!L) return; L.markers.forEach(m => { m.map = null; }); if (L.line) L.line.setMap(null); layers.delete(r); }
@@ -65,15 +125,13 @@
       const L = layers.get(r);
       if (L && L.sig === rsig) { d.plotted.forEach(p => { b.extend({ lat: p.stop.lat, lng: p.stop.lng }); any = true; }); return; }
       clearLayer(r);
+      const pins = new Map();
       const markers = d.plotted.map(p => {
         const el = document.createElement('div'); el.className = 'apin'; el.textContent = p.order; el.title = `${label(r)} #${p.order} · ${p.stop.name}${p.tail ? ' / ' + p.tail : ''}`;
         el.style.setProperty('--c', col(r)); el.style.setProperty('--t', C.textOn(col(r)));
         const m = new google.maps.marker.AdvancedMarkerElement({ map, position: { lat: p.stop.lat, lng: p.stop.lng }, content: el, zIndex: 10 });
-        el.addEventListener('click', e => {
-          e.stopPropagation();
-          info.setContent(`<div class="iw"><small>Ruta ${esc(r)} · parada #${p.order}</small><b>${esc(p.stop.name)}${p.tail ? ' / ' + esc(p.tail) : ''}</b></div>`);
-          info.open({ map, anchor: m });
-        });
+        el.addEventListener('click', e => { e.stopPropagation(); select(r, p.key, true); });
+        pins.set(p.key, { el, m });
         b.extend({ lat: p.stop.lat, lng: p.stop.lng }); any = true;
         return m;
       });
@@ -82,19 +140,24 @@
         const dp = BV.state.depot, path = (dp ? [{ lat: dp.lat, lng: dp.lng }] : []).concat(d.plotted.map(p => ({ lat: p.stop.lat, lng: p.stop.lng }))).concat(dp ? [{ lat: dp.lat, lng: dp.lng }] : []);
         line = new google.maps.Polyline({ path, map, strokeColor: col(r), strokeOpacity: 0.6, strokeWeight: 2.5, zIndex: 1 });
       }
-      layers.set(r, { markers, line, sig: rsig });
+      layers.set(r, { markers, line, sig: rsig, pins });
     });
     if (fit && any) map.fitBounds(b, 40);
+    markSel();
   }
 
   function refreshAll(fit) { toolbar(); missing(); draw(fit); }
 
   async function fetchPlans(quiet) {
+    if (pending) return;
     try {
       const rows = await BV.data.loadPlansForDate(date);
+      if (pending) return;                                          // empezó un guardado mientras se leía: manda lo de pantalla
+      rowsNow = rows;
       const s = JSON.stringify(rows.map(r => [r.route_id, r.lines]));
       const changed = s !== sig; sig = s;
       data = build(rows);
+      if (sel && !(data[sel.r] && data[sel.r].items.some(x => x.key === sel.key))) sel = null;
       $('mp-upd').textContent = 'Actualizado ' + new Date().toLocaleTimeString('es-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' });
       if (changed || !quiet) refreshAll(false);
     } catch (e) { $('mp-upd').textContent = 'Sin conexión'; if (!quiet) toast('No se cargaron los planes: ' + (e.message || e), 'err'); }
@@ -135,7 +198,7 @@
 
   function wire() {
     $('mp-date').value = date;
-    $('mp-date').addEventListener('change', e => { if (!e.target.value) return; date = e.target.value; on.clear(); sig = ''; fetchPlans(false); });
+    $('mp-date').addEventListener('change', e => { if (!e.target.value) return; date = e.target.value; on.clear(); sel = null; sig = ''; fetchPlans(false); });
     // clic: prende/apaga · doble clic: aísla (se detecta a mano porque los botones se redibujan al hacer clic)
     let lastR = null, lastT = 0;
     $('mp-routes').addEventListener('click', e => {
@@ -148,6 +211,24 @@
     $('mp-all').onclick = () => { BV.state.routes.forEach(r => { if (data[r.id] && data[r.id].total) on.add(r.id); }); refreshAll(true); };
     $('mp-none').onclick = () => { on.clear(); refreshAll(false); };
     $('mp-line').addEventListener('change', () => { layers.forEach((_, r) => clearLayer(r)); draw(false); });
+    $('mp-miss').addEventListener('click', e => {
+      const row = e.target.closest('.mp-it'); if (!row) return;
+      const r = row.dataset.r, key = row.dataset.key, act = e.target.closest('[data-act]');
+      const it = data[r] && data[r].items.find(x => x.key === key); if (!it) return;
+      if (act) {
+        if (act.dataset.act === 'up') moveLine(r, key, it.order - 1);
+        else if (act.dataset.act === 'down') moveLine(r, key, it.order + 1);
+        else { const v = Number(row.querySelector('input').value); if (Number.isFinite(v) && v >= 1) moveLine(r, key, v); else toast('Escribe un número de posición', 'err'); }
+        return;
+      }
+      if (e.target.closest('input,label')) return;
+      if (sel && sel.r === r && sel.key === key) deselect(); else select(r, key, false);
+    });
+    $('mp-miss').addEventListener('keydown', e => {
+      if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
+      const row = e.target.closest('.mp-it'), v = Number(e.target.value);
+      if (row && Number.isFinite(v) && v >= 1) moveLine(row.dataset.r, row.dataset.key, v);
+    });
     $('mp-refresh').onclick = () => fullReload();
     $('mp-share').onclick = share;
     $('sh-close').onclick = () => $('dlg-share').close();
@@ -157,7 +238,7 @@
       catch (e) { $('sh-link').select(); document.execCommand('copy'); toast('Enlace copiado'); }
     };
     document.addEventListener('visibilitychange', () => { if (!document.hidden) fullReload(); });
-    setInterval(() => { if (document.hidden) return; fullTick++; fullTick % 6 === 0 ? fullReload() : fetchPlans(true); }, 10000);
+    setInterval(() => { if (document.hidden || pending) return; fullTick++; fullTick % 6 === 0 ? fullReload() : fetchPlans(true); }, 10000);
   }
 
   async function start() {
