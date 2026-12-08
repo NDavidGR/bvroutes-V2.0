@@ -72,11 +72,9 @@
       const rows = cur[r.id].map((k, i) => {
         const it = r.items[k], isSel = sel && sel.r === r.id && sel.k === k, was = touched.has(r.id + ':' + k) && k !== i;
         return `<div class="bo-row${isSel ? ' sel' : ''}" data-r="${esc(r.id)}" data-k="${k}" style="--c:${esc(r.color)}">
-          <span class="bo-n">${i + 1}</span>
+          <b class="grip" title="Drag to change the order">⠿</b><span class="bo-n">${i + 1}</span>
           <span class="bo-name">${esc(it.name)}${it.tail ? ' <small>/ ' + esc(it.tail) + '</small>' : ''}</span>
           ${was ? `<span class="bo-tag">was #${k + 1}</span>` : ''}${it.lat == null ? '<span class="bo-noloc">no location</span>' : ''}
-          ${isSel ? `<div class="bo-ctl"><button class="btn-ghost" data-act="up" aria-label="Move up one">↑</button><button class="btn-ghost" data-act="down" aria-label="Move down one">↓</button>
-            <label>to position <input type="number" inputmode="numeric" min="1" max="${n}" value="${i + 1}" aria-label="New position"></label><button class="btn" data-act="go">Move</button></div>` : ''}
         </div>`;
       }).join('');
       return `<div class="bo-rh" style="--c:${esc(r.color)}"><span>${esc(r.label)}</span><small>${n} stops${moved ? ' · ' + moved + ' moved' : ''}</small></div>${rows}`;
@@ -93,7 +91,7 @@
   function renderBar() {
     $('bo-routes').innerHTML = snap.routes.map(r => {
       const moved = cur[r.id].filter((k, i) => k !== i).length;
-      return `<button class="mp-r${on.has(r.id) ? ' on' : ''}" data-r="${esc(r.id)}" style="--c:${esc(r.color)};--t:${C.textOn(r.color)}">${esc(r.label)}<small>${r.items.length}${moved ? ' · ' + moved + '↕' : ''}</small></button>`;
+      return `<button class="mp-r${on.has(r.id) ? ' on' : ''}" data-r="${esc(r.id)}" style="--c:${esc(r.color)};--t:${C.textOn(r.color)}">${esc(r.label)}<small>${r.items.length}${moved ? ' · ✎' : ''}</small></button>`;
     }).join('');
   }
 
@@ -187,23 +185,52 @@
     $('out-close').onclick = () => $('dlg-out').close();
     $('out-share').onclick = async () => { try { await navigator.share({ title: 'My proposed order', text: $('out-text').value }); } catch (e) { /* canceló */ } };
     $('bo-list').addEventListener('click', e => {
+      if (e.target.closest('.grip') || Date.now() - dragEnd < 300) return;       // soltar un arrastre no cuenta como toque
       const row = e.target.closest('.bo-row'); if (!row) return;
-      const r = row.dataset.r, k = Number(row.dataset.k), act = e.target.closest('[data-act]');
-      if (act) {
-        const pos = posOf(r, k);
-        if (act.dataset.act === 'up') move(r, k, pos - 1);
-        else if (act.dataset.act === 'down') move(r, k, pos + 1);
-        else { const v = Number(row.querySelector('input').value); if (Number.isFinite(v) && v >= 1) move(r, k, v); else toast('Type a position number', 'err'); }
-        return;
-      }
-      if (e.target.closest('input,label')) return;
+      const r = row.dataset.r, k = Number(row.dataset.k);
       if (sel && sel.r === r && sel.k === k) { sel = null; renderList(); draw(); return; }
       select(r, k, false);
     });
-    $('bo-list').addEventListener('keydown', e => {
-      if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
-      const row = e.target.closest('.bo-row'); const v = Number(e.target.value);
-      if (row && Number.isFinite(v) && v >= 1) move(row.dataset.r, Number(row.dataset.k), v);
+    enableDrag();
+    $('bo-banner-x').onclick = () => { $('bo-banner').hidden = true; try { localStorage.setItem('bvbor_banner', '1'); } catch (e) { /* ok */ } };
+    try { if (localStorage.getItem('bvbor_banner')) $('bo-banner').hidden = true; } catch (e) { /* ok */ }
+  }
+
+  // Arrastrar para reordenar (dedo o ratón), como en el Plan: solo desde el asa ⠿, solo dentro de la misma ruta,
+  // línea ámbar donde va a caer y desplazamiento automático de la lista cerca de los bordes.
+  let dragEnd = 0;
+  function enableDrag() {
+    const box = $('bo-list'); let drag = null, raf = 0;
+    const rowsOf = r => [...box.querySelectorAll('.bo-row')].filter(x => x.dataset.r === r);
+    const clear = () => box.querySelectorAll('.dragging,.drop-before,.drop-after').forEach(l => l.classList.remove('dragging', 'drop-before', 'drop-after'));
+    const mark = () => {
+      clear(); drag.row.classList.add('dragging'); let t = null, after = false;
+      for (const l of rowsOf(drag.r)) { if (l === drag.row) continue; const rc = l.getBoundingClientRect(); t = l; if (drag.y < rc.top + rc.height / 2) { after = false; break; } after = true; }
+      drag.t = t; drag.after = after; if (t) t.classList.add(after ? 'drop-after' : 'drop-before');
+    };
+    const loop = () => {
+      if (!drag) return; const rc = box.getBoundingClientRect(), edge = Math.min(70, rc.height / 3);
+      if (drag.y < rc.top + edge) box.scrollTop -= Math.ceil((rc.top + edge - drag.y) / 3);
+      else if (drag.y > rc.bottom - edge) box.scrollTop += Math.ceil((drag.y - (rc.bottom - edge)) / 3);
+      mark(); raf = requestAnimationFrame(loop);
+    };
+    const stop = () => { cancelAnimationFrame(raf); clear(); dragEnd = Date.now(); };
+    box.addEventListener('pointerdown', e => {
+      const g = e.target.closest('.grip'); if (!g || e.button > 0) return; e.preventDefault();
+      try { g.setPointerCapture(e.pointerId); } catch (_) { /* sin captura */ }
+      const row = g.closest('.bo-row');
+      drag = { row, r: row.dataset.r, k: Number(row.dataset.k), pid: e.pointerId, y: e.clientY, t: null, after: false };
+      mark(); raf = requestAnimationFrame(loop);
+    });
+    box.addEventListener('pointermove', e => { if (drag && e.pointerId === drag.pid) drag.y = e.clientY; });
+    box.addEventListener('pointercancel', () => { if (!drag) return; stop(); drag = null; });
+    box.addEventListener('pointerup', e => {
+      if (!drag || e.pointerId !== drag.pid) return; const d = drag; drag = null; stop();
+      if (!d.t) return;
+      const arr = cur[d.r], from = arr.indexOf(d.k), tIdx = arr.indexOf(Number(d.t.dataset.k));
+      if (from < 0 || tIdx < 0) return;
+      let slot = tIdx + (d.after ? 1 : 0); if (slot > from) slot--;
+      move(d.r, d.k, slot + 1);
     });
   }
 

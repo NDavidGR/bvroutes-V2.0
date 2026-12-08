@@ -8,23 +8,27 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231b1c1e'/%3E%3Ctext x='16' y='22' font-size='16' text-anchor='middle' fill='%23FFC107' font-family='sans-serif' font-weight='700'%3EBV%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/styles.css?v=12">
 <link rel="stylesheet" href="css/mapa.css?v=15">
-<link rel="stylesheet" href="css/borrador.css?v=1">
+<link rel="stylesheet" href="css/borrador.css?v=2">
 </head>
 <body class="borpage">
 <div id="bo-msg" class="bo-fullmsg" hidden></div>
 <div id="bo" hidden>
   <header class="bo-top">
-    <h1><span>BV</span> Draft</h1>
-    <div id="bo-meta" class="muted small"></div>
-    <div class="spacer"></div>
-    <div id="bo-routes" class="mp-routes"></div>
-    <button id="bo-all" class="btn-ghost sm">All</button>
-    <button id="bo-none" class="btn-ghost sm">None</button>
-    <label class="chk"><input type="checkbox" id="bo-line" checked> Line</label>
-    <button id="bo-reset" class="btn-ghost sm">Undo all</button>
-    <button id="bo-out" class="btn sm">My proposed order</button>
+    <div class="bo-r1">
+      <h1><span>BV</span> Draft</h1>
+      <div id="bo-meta" class="muted small"></div>
+      <div class="spacer"></div>
+      <button id="bo-reset" class="btn-ghost sm">Undo all</button>
+      <button id="bo-out" class="btn sm">My proposed order</button>
+    </div>
+    <div class="bo-r2">
+      <div id="bo-routes" class="mp-routes"></div>
+      <button id="bo-all" class="btn-ghost sm">All</button>
+      <button id="bo-none" class="btn-ghost sm">None</button>
+      <label class="chk"><input type="checkbox" id="bo-line" checked> Line</label>
+    </div>
   </header>
-  <div class="bo-banner">Draft: whatever you move here does not change David’s routes. When you’re happy with it, tap “My proposed order” and send it to him.</div>
+  <div class="bo-banner" id="bo-banner"><span>Draft: what you move here does not change David’s routes. Drag a stop by its ⠿ handle to the place you want. When you’re happy, tap “My proposed order” and send it to him.</span><button id="bo-banner-x" aria-label="Dismiss">✕</button></div>
   <div class="bo-body">
     <div id="bo-mapwrap"><div id="bo-map"></div><div id="bo-mapmsg" class="mp-msg" hidden></div></div>
     <aside id="bo-list"></aside>
@@ -39,6 +43,6 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
 <script src="js/config.js?v=12"></script>
 <script src="js/auth.js?v=12"></script>
-<script src="js/borrador.js?v=2"></script>
+<script src="js/borrador.js?v=3"></script>
 </body>
 </html>
