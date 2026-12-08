@@ -23,6 +23,7 @@ Panel de rutas sobre Supabase. Sitio estático (HTML + JS sin build): se publica
 - `index.html` — Rutas: mapa, edición de paradas, mover/agregar, reordenar, historial.
 - `plan.html` — Plan del día: pegar paradas, ORGANIZE, salida ordenada, mapa del orden del día. Si el día ya tiene Output (p. ej. con el orden que dejó el conductor), ORGANIZE lo conserva: solo ubica las paradas nuevas junto a la más cercana y quita las que borraste del Input; para rehacer todo desde el orden de la ruta, Limpiar y ORGANIZE. Comparte la sesión con `index.html`.
 - `mapa.html` — Mapa de TODAS las rutas del día superpuestas (solo las paradas del plan), en vivo; se abre desde el Plan del día.
+- `borrador.html` — Borrador para Kevin (sin usuario, solo con el enlace). Desde el Mapa del día, «Compartir con Kevin» guarda una copia de ese día en `shared_days` (SQL 13) y da el enlace; la copia vence a los 3 días. Kevin mueve paradas y ve el mapa; nada se escribe en la base de datos (sus cambios viven en su navegador) y «Mi orden» le da el orden propuesto para enviarlo.
 - `reordenar.html` — Reordenar una ruta sobre el mapa: clic en pines, ▢ Área, orden por eje, proponer, arrastrar en la lista, guardar y restaurar órdenes anteriores.
 
 ## Otras funciones

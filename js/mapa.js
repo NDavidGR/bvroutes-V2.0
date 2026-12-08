@@ -102,6 +102,37 @@
 
   async function fullReload() { try { await BV.data.load(); await fetchPlans(false); } catch (e) { /* se reintenta */ } }
 
+
+  // ---- Compartir: copia del día (todas las rutas organizadas) que se abre sin usuario en borrador.html y vence a los 3 días.
+  function snapshot() {
+    const routes = [];
+    BV.state.routes.forEach(r => {
+      const d = data[r.id]; if (!d || !d.total) return;
+      const items = d.plotted.map(p => ({ o: p.order, name: p.stop.name, lat: p.stop.lat, lng: p.stop.lng, tail: p.tail || '' }))
+        .concat(d.missing.map(m => ({ o: m.order, name: m.name, lat: null, lng: null, tail: '' })))
+        .sort((a, b) => a.o - b.o).map(({ name, lat, lng, tail }) => ({ name, lat, lng, tail }));
+      routes.push({ id: r.id, label: label(r.id), color: col(r.id), items });
+    });
+    const dp = BV.state.depot;
+    return { v: 1, mapsKey: ls.get('bvMapsApiKey', null), depot: dp ? { lat: dp.lat, lng: dp.lng, name: dp.name } : null, routes };
+  }
+  async function share() {
+    const snap = snapshot();
+    if (!snap.routes.length) { toast('Ese día no tiene rutas organizadas para compartir', 'err'); return; }
+    if (!snap.mapsKey) { toast('Falta la llave de Google Maps en este navegador: ábrela primero en la app de Rutas', 'err'); return; }
+    const b = $('mp-share'); b.disabled = true;
+    try {
+      await BV.sb.from('shared_days').delete().lt('expires_at', new Date().toISOString());   // limpia las vencidas
+      const { data: row, error } = await BV.sb.from('shared_days').insert({ plan_date: date, data: snap }).select('id, expires_at').single();
+      if (error) throw error;
+      const url = new URL('borrador.html?c=' + row.id, location.href).href;
+      $('sh-link').value = url;
+      $('sh-info').textContent = `Copia del ${date} con ${snap.routes.length} ruta${snap.routes.length !== 1 ? 's' : ''}. Vence el ` + new Date(row.expires_at).toLocaleString('es-US', { dateStyle: 'medium', timeStyle: 'short' }) + '. Lo que Kevin mueva no cambia tus rutas.';
+      $('dlg-share').showModal(); $('sh-link').select();
+    } catch (e) { toast('No se creó el enlace: ' + (e.message || e), 'err'); }
+    finally { b.disabled = false; }
+  }
+
   function wire() {
     $('mp-date').value = date;
     $('mp-date').addEventListener('change', e => { if (!e.target.value) return; date = e.target.value; on.clear(); sig = ''; fetchPlans(false); });
@@ -118,6 +149,13 @@
     $('mp-none').onclick = () => { on.clear(); refreshAll(false); };
     $('mp-line').addEventListener('change', () => { layers.forEach((_, r) => clearLayer(r)); draw(false); });
     $('mp-refresh').onclick = () => fullReload();
+    $('mp-share').onclick = share;
+    $('sh-close').onclick = () => $('dlg-share').close();
+    $('sh-copy').onclick = async () => {
+      const t = $('sh-link').value;
+      try { await navigator.clipboard.writeText(t); toast('Enlace copiado'); }
+      catch (e) { $('sh-link').select(); document.execCommand('copy'); toast('Enlace copiado'); }
+    };
     document.addEventListener('visibilitychange', () => { if (!document.hidden) fullReload(); });
     setInterval(() => { if (document.hidden) return; fullTick++; fullTick % 6 === 0 ? fullReload() : fetchPlans(true); }, 10000);
   }

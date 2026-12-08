@@ -6,7 +6,7 @@
 <title>BV Mapa del día</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231b1c1e'/%3E%3Ctext x='16' y='22' font-size='16' text-anchor='middle' fill='%23FFC107' font-family='sans-serif' font-weight='700'%3EBV%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/styles.css?v=12">
-<link rel="stylesheet" href="css/mapa.css?v=12">
+<link rel="stylesheet" href="css/mapa.css?v=13">
 </head>
 <body class="mapapage">
 <div id="mp" hidden>
@@ -22,6 +22,7 @@
     <div class="spacer"></div>
     <span id="mp-upd" class="muted small"></span>
     <button id="mp-refresh" class="btn-ghost sm">Actualizar</button>
+    <button id="mp-share" class="btn-ghost sm" title="Crea un enlace con una copia de este día para que Kevin la mueva sin tocar tus rutas">Compartir con Kevin</button>
   </header>
   <div class="mp-body">
     <div id="mp-mapwrap"><div id="mp-map"></div><div id="mp-msg" class="mp-msg" hidden></div></div>
@@ -32,12 +33,18 @@
     </aside>
   </div>
 </div>
+<dialog id="dlg-share">
+  <h2>Enlace para Kevin</h2>
+  <p class="muted small" id="sh-info"></p>
+  <input id="sh-link" readonly aria-label="Enlace">
+  <div class="row"><button id="sh-copy" class="btn" type="button">Copiar enlace</button><button id="sh-close" class="btn-ghost" type="button">Cerrar</button></div>
+</dialog>
 <div id="toast" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
 <script src="js/config.js?v=12"></script>
 <script src="js/auth.js?v=12"></script>
 <script src="js/data.js?v=12"></script>
 <script src="js/map.js?v=12"></script>
-<script src="js/mapa.js?v=12"></script>
+<script src="js/mapa.js?v=13"></script>
 </body>
 </html>

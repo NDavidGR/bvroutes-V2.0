@@ -20,3 +20,5 @@ body.mapapage #mp{height:100vh;height:100dvh;display:grid;grid-template-rows:aut
 .apin:hover{transform:scale(1.3)}
 .iw{font:13px var(--font);color:#111;min-width:140px}.iw small{display:block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#666;font-weight:700}.iw b{display:block;margin-top:3px}
 @media (max-width:900px){.mp-body{grid-template-columns:1fr;grid-template-rows:1fr 120px}#mp-side{border-left:0;border-top:1px solid var(--line)}.hint{display:none}}
+
+#dlg-share{width:min(560px,92vw);display:none}#dlg-share[open]{display:grid;gap:12px}#dlg-share input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}#dlg-share .row{display:flex;gap:10px}
