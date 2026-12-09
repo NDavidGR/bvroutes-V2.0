@@ -243,11 +243,14 @@
 
   // Pasa una fila de la base (day_plans) al plan en memoria de esa ruta.
   function applyRow(row) {
-    const p = plan(row.route_id);
-    p.input = row.input_text || ''; p.snapshot = row.route_snapshot; p.organizedAt = row.organized_at;
-    p.lines = (row.lines || []).map(l => ({ raw: l.raw, stop_id: l.stop_id && BV.state.stops.get(l.stop_id) ? l.stop_id : null, status: 'unk' }));
-    p.lines.forEach(l => { l.status = statusOf(l.stop_id); });
-    const idx = buildIndex(); p.lines.filter(l => l.status === 'unk').forEach(l => { const m = matchLine(l.raw, idx); p.sug.set(l.raw, m ? m.suggestions : []); });
+    const p = plan(row.route_id), keep = route;
+    route = row.route_id;          // statusOf / buildIndex miran la ruta "actual": para esta fila debe ser la de la fila, no la que se está mostrando
+    try {
+      p.input = row.input_text || ''; p.snapshot = row.route_snapshot; p.organizedAt = row.organized_at;
+      p.lines = (row.lines || []).map(l => ({ raw: l.raw, stop_id: l.stop_id && BV.state.stops.get(l.stop_id) ? l.stop_id : null, status: 'unk' }));
+      p.lines.forEach(l => { l.status = statusOf(l.stop_id); });
+      const idx = buildIndex(); p.lines.filter(l => l.status === 'unk').forEach(l => { const m = matchLine(l.raw, idx); p.sug.set(l.raw, m ? m.suggestions : []); });
+    } finally { route = keep; }
   }
   const sigOf = ls_ => (ls_ || []).map(l => (l.stop_id || '') + '\u0001' + l.raw).join('\n');
 
