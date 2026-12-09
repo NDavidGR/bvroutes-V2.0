@@ -12,6 +12,8 @@
   const plans = new Map();        // route_id -> { input, lines:[{raw, stop_id, status}], snapshot, organizedAt, sug: Map }
   const timers = new Map();
   let mapReady = false;
+  const busy = new Set();         // rutas con cambios sin guardar o guardándose: mientras haya alguna, no se refresca desde la base
+  let dragging = false, refreshing = false;
 
   const plan = r => { if (!plans.has(r)) plans.set(r, { input: '', lines: [], snapshot: null, organizedAt: null, sug: new Map() }); return plans.get(r); };
   const cur = () => plan(route);
@@ -227,7 +229,7 @@
   /* ---------- guardar / cargar ---------- */
   function setStatus(t, kind) { const e = $('pp-status'); e.textContent = t; e.dataset.kind = kind || ''; }
   function save(r) {
-    clearTimeout(timers.get(r)); setStatus('Guardando…');
+    clearTimeout(timers.get(r)); setStatus('Guardando…'); busy.add(r);
     const p = plan(r), d = date;
     const row = { plan_date: d, route_id: r, input_text: p.input,
       lines: p.lines.map(l => ({ raw: l.raw, stop_id: l.stop_id, name: l.stop_id ? (BV.state.stops.get(l.stop_id) || {}).name : null, status: l.status })),
@@ -235,20 +237,46 @@
     timers.set(r, setTimeout(async () => {
       try { await BV.data.savePlan(row); setStatus('Guardado ✓', 'ok'); }
       catch (e) { setStatus('Error al guardar', 'err'); toast('No se guardó el plan: ' + (e.message || e), 'err'); }
-    }, 600));
+      finally { if (timers.get(r) === tid) busy.delete(r); }
+    }, 600)); const tid = timers.get(r);
+  }
+
+  // Pasa una fila de la base (day_plans) al plan en memoria de esa ruta.
+  function applyRow(row) {
+    const p = plan(row.route_id);
+    p.input = row.input_text || ''; p.snapshot = row.route_snapshot; p.organizedAt = row.organized_at;
+    p.lines = (row.lines || []).map(l => ({ raw: l.raw, stop_id: l.stop_id && BV.state.stops.get(l.stop_id) ? l.stop_id : null, status: 'unk' }));
+    p.lines.forEach(l => { l.status = statusOf(l.stop_id); });
+    const idx = buildIndex(); p.lines.filter(l => l.status === 'unk').forEach(l => { const m = matchLine(l.raw, idx); p.sug.set(l.raw, m ? m.suggestions : []); });
+  }
+  const sigOf = ls_ => (ls_ || []).map(l => (l.stop_id || '') + '\u0001' + l.raw).join('\n');
+
+  // Si el día cambió en la base desde otra pestaña (p. ej. arrastraste en el Mapa del día), trae ese cambio.
+  // No toca nada mientras haya algo sin guardar, un arrastre en curso o un diálogo abierto.
+  async function refreshFromDb() {
+    if (refreshing || dragging || busy.size || document.hidden || $('dlg-new').open) return;
+    refreshing = true; const d = date;
+    try {
+      const rows = await BV.data.loadPlansForDate(d);
+      if (d !== date || dragging || busy.size) return;                       // cambió algo mientras se leía: otra vuelta
+      let changedCur = false;
+      rows.forEach(row => {
+        const p = plan(row.route_id); const dbLines = (row.lines || []).map(l => ({ raw: l.raw, stop_id: l.stop_id && BV.state.stops.get(l.stop_id) ? l.stop_id : null }));
+        const sameLines = sigOf(p.lines) === sigOf(dbLines), sameInput = (p.input || '') === (row.input_text || '');
+        if (sameLines && sameInput) return;
+        if (row.route_id === route && !sameInput && document.activeElement === $('pp-input')) return;   // escribiendo aquí: no pisar el texto
+        applyRow(row); if (row.route_id === route) changedCur = true;
+      });
+      if (changedCur) { render(); toast('Plan actualizado: se cambió en otra pestaña'); }
+    } catch (e) { /* sin red: se reintenta en la próxima vuelta */ }
+    finally { refreshing = false; }
   }
 
   async function loadDate() {
     plans.clear(); timers.forEach(t => clearTimeout(t)); timers.clear();
     try {
       const rows = await BV.data.loadPlansForDate(date);
-      rows.forEach(row => {
-        route = row.route_id; const p = plan(row.route_id);
-        p.input = row.input_text || ''; p.snapshot = row.route_snapshot; p.organizedAt = row.organized_at;
-        p.lines = (row.lines || []).map(l => ({ raw: l.raw, stop_id: l.stop_id && BV.state.stops.get(l.stop_id) ? l.stop_id : null, status: 'unk' }));
-        p.lines.forEach(l => { l.status = statusOf(l.stop_id); });
-        const idx = buildIndex(); p.lines.filter(l => l.status === 'unk').forEach(l => { const m = matchLine(l.raw, idx); p.sug.set(l.raw, m ? m.suggestions : []); });
-      });
+      rows.forEach(row => { route = row.route_id; applyRow(row); });
       route = BV.state.routes.find(r => r.id === (ls.get('bv_plan_route', null)))?.id || BV.state.routes[0].id;
       setStatus(rows.length ? `${rows.length} plan(es) cargados` : '');
     } catch (e) { setStatus('No se pudo cargar', 'err'); toast('No se cargaron los planes: ' + (e.message || e), 'err'); route = route || BV.state.routes[0].id; }
@@ -419,12 +447,12 @@
     ol.addEventListener('pointerdown', e => {
       const g = e.target.closest('.grip'); if (!g || e.button > 0) return; e.preventDefault();
       try { g.setPointerCapture(e.pointerId); } catch (_) { /* sin captura */ }
-      drag = { li: g.closest('li'), pid: e.pointerId, y: e.clientY, t: null, after: false }; drag.from = Number(drag.li.dataset.i); mark(); raf = requestAnimationFrame(loop);
+      dragging = true; drag = { li: g.closest('li'), pid: e.pointerId, y: e.clientY, t: null, after: false }; drag.from = Number(drag.li.dataset.i); mark(); raf = requestAnimationFrame(loop);
     });
     ol.addEventListener('pointermove', e => { if (drag && e.pointerId === drag.pid) drag.y = e.clientY; });
-    ol.addEventListener('pointercancel', () => { cancelAnimationFrame(raf); clear(); drag = null; });
+    ol.addEventListener('pointercancel', () => { cancelAnimationFrame(raf); clear(); drag = null; dragging = false; });
     ol.addEventListener('pointerup', e => {
-      if (!drag || e.pointerId !== drag.pid) return; cancelAnimationFrame(raf); const d = drag; clear(); drag = null;
+      if (!drag || e.pointerId !== drag.pid) return; cancelAnimationFrame(raf); const d = drag; clear(); drag = null; dragging = false;
       if (!d.t) return;
       const p = cur(); let slot = Number(d.t.dataset.i) + (d.after ? 1 : 0); const from = d.from;
       const [moved] = p.lines.splice(from, 1); if (slot > from) slot--; p.lines.splice(slot, 0, moved);
@@ -508,6 +536,8 @@
     if (!(await BV.auth.session())) { location.href = 'index.html'; return; }   // el inicio de sesión vive en la app principal
     try { await BV.data.load(); } catch (e) { toast('No cargaron los datos: ' + (e.message || e), 'err'); return; }
     $('pp').hidden = false; wire(); await loadDate();
+    setInterval(refreshFromDb, 10000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshFromDb(); });
   }
   document.addEventListener('DOMContentLoaded', start);
 })();
