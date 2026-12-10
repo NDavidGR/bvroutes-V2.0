@@ -179,7 +179,18 @@
     markSel();
   }
 
-  function refreshAll(fit) { toolbar(); missing(); draw(fit); }
+  function refreshAll(fit) { toolbar(); missing(); draw(fit); g20(); }
+
+  // Capa "Cierres G20": dibuja los cierres, resalta las paradas del plan que quedan cerca y llena el cuadro de arriba del panel.
+  let g20Seq = 0;
+  async function g20() {
+    const box = $('mp-g20'), on_ = $('mp-g20t').checked, seq = ++g20Seq;
+    if (!window.BV_G20 || !mapOk) { box.hidden = true; return; }
+    let res; try { res = await BV_G20.render(date, on_, data); } catch (e) { res = { html: '', hits: new Map() }; if (on_) toast('No se pudo dibujar la capa G20: ' + (e.message || e), 'err'); }
+    if (seq !== g20Seq) return;                                   // llegó otra actualización mientras tanto
+    box.hidden = !on_; if (on_) box.innerHTML = res.html;
+    layers.forEach((L, r) => L.pins.forEach((pn, key) => pn.el.classList.toggle('g20pin', !!(on_ && res.hits.get(r) && res.hits.get(r).has(key)))));
+  }
 
   async function fetchPlans(quiet) {
     if (pending || dragging) return;
@@ -230,7 +241,7 @@
   }
 
   function wire() {
-    $('mp-date').value = date;
+    $('mp-date').value = date; $('mp-g20t').checked = ls.get('bvMapaG20', 1) !== 0;
     $('mp-date').addEventListener('change', e => { if (!e.target.value) return; date = e.target.value; on.clear(); sel = null; sig = ''; fetchPlans(false); });
     // clic: prende/apaga · doble clic: aísla (se detecta a mano porque los botones se redibujan al hacer clic)
     let lastR = null, lastT = 0;
@@ -243,7 +254,8 @@
     });
     $('mp-all').onclick = () => { BV.state.routes.forEach(r => { if (data[r.id] && data[r.id].total) on.add(r.id); }); refreshAll(true); };
     $('mp-none').onclick = () => { on.clear(); refreshAll(false); };
-    $('mp-line').addEventListener('change', () => { layers.forEach((_, r) => clearLayer(r)); draw(false); });
+    $('mp-line').addEventListener('change', () => { layers.forEach((_, r) => clearLayer(r)); draw(false); g20(); });
+    $('mp-g20t').addEventListener('change', () => { try { localStorage.setItem('bvMapaG20', $('mp-g20t').checked ? '1' : '0'); } catch (e) { /* sin almacenamiento */ } g20(); });
     $('mp-miss').addEventListener('click', e => {
       if (e.target.closest('.grip') || Date.now() - dragEnd < 300) return;       // el soltar de un arrastre no cuenta como clic
       const row = e.target.closest('.mp-it'); if (!row) return;
@@ -273,6 +285,7 @@
     if (!key) { msg.hidden = false; msg.textContent = 'Falta la llave de Google Maps. Ábrela primero en la app de Rutas (te la pide ahí) y vuelve aquí.'; refreshAll(false); return; }
     try {
       await BV.map.init(key, $('mp-map')); map = BV.map.gmap(); info = new google.maps.InfoWindow(); mapOk = true;
+      if (window.BV_G20) BV_G20.attach({ map, geocode: a => BV.map.geocode(a, key), label });
       refreshAll(true);
     } catch (e) { msg.hidden = false; msg.textContent = 'El mapa no cargó: ' + (e.message || e); }
   }
