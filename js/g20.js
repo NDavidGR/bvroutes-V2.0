@@ -69,6 +69,17 @@
 
   const lenM = L => { let d = 0; for (let i = 0; i < L.length - 1; i++) { const a = metersXY(L[i + 1], L[i]); d += Math.hypot(a.x, a.y); } return d; };
   const roadCache = () => { try { return JSON.parse(localStorage.getItem(ROAD_KEY) || '{}'); } catch (e) { return {}; } };
+  // Google a veces rechaza una consulta suelta mientras se aplica el cambio de permisos de la llave: se reintenta antes de rendirse.
+  const pause = ms => new Promise(r => setTimeout(r, ms));
+  async function retry(fn) {
+    for (let n = 0; n < 3; n++) {
+      roadErr = '';
+      const r = await fn();
+      if (r || !/permission|denied|403|not enabled|not authorized|api key/i.test(roadErr)) return r;
+      if (n < 2) await pause(1500);
+    }
+    roadDenied = true; return null;       // rechazada las 3 veces: no se insiste con los demás
+  }
   // Pega un tramo a la calle: pide a Google (Routes API) la ruta en auto entre sus dos extremos y usa ese trazo.
   // Si Google da un rodeo largo (se fue por otra calle) o falla, devuelve null: ese tramo NO se une con una recta si es de la Turnpike.
   async function drive(a, b) {
@@ -81,7 +92,6 @@
       return lenM(path) <= lenM([a, b]) * 1.3 + 400 ? path : null;
     } catch (e) {
       roadErr = String((e && e.message) || e).slice(0, 200);
-      if (/permission|denied|403|not enabled|not authorized|api key/i.test(roadErr)) roadDenied = true;
       return null;
     }
   }
@@ -106,7 +116,6 @@
       return out.length >= 2 ? out : null;
     } catch (e) {
       roadErr = String((e && e.message) || e).slice(0, 200);
-      if (/permission|denied|403|not enabled|not authorized|api key/i.test(roadErr)) roadDenied = true;
       return null;
     }
   }
@@ -119,12 +128,12 @@
       if (it.type === 'path') {
         const k = 'tpk|' + p.map(q => q.lat.toFixed(4) + ',' + q.lng.toFixed(4)).join('|');
         let path = c[k];
-        if (!path && !roadDenied) { path = await driveTurnpike(p[0], p[1], it.exitRe); if (path) { c[k] = path; dirty = true; } }
+        if (!path && !roadDenied) { path = await retry(() => driveTurnpike(p[0], p[1], it.exitRe)); if (path) { c[k] = path; dirty = true; } }
         if (path) segs.push(path);
       } else for (let i = 0; i < p.length - 1; i++) {
         const k = [p[i], p[i + 1]].map(q => q.lat.toFixed(4) + ',' + q.lng.toFixed(4)).join('|');
         let path = c[k];
-        if (!path && !roadDenied) { path = await drive(p[i], p[i + 1]); if (path) { c[k] = path; dirty = true; } }
+        if (!path && !roadDenied) { path = await retry(() => drive(p[i], p[i + 1])); if (path) { c[k] = path; dirty = true; } }
         if (path) segs.push(path);
       }
       if (segs.length) roads.set(it.id, { segs, want });
