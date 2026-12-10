@@ -9,7 +9,7 @@
   const X = (st, av) => `NW ${ord(st)} St & NW ${ord(av)} Ave` + DOR;      // intersección "NW 41st St & NW 79th Ave, Doral, FL"
 
   // Cruces de la Turnpike de sur a norte (SR 836 -> Southern Blvd). Se unen con rectas: es solo una guía, no el trazado real.
-  const TPK = ["Florida's Turnpike & Dolphin Expressway, Miami", "Florida's Turnpike & NW 41st St, Doral", "Florida's Turnpike & Okeechobee Rd, Hialeah Gardens", 'Florida\'s Turnpike & Miami Gardens Dr, Miami Gardens', "Florida's Turnpike & Miramar Pkwy, Miramar", "Florida's Turnpike & Sunrise Blvd, Sunrise", "Florida's Turnpike & Sample Rd, Coral Springs", "Florida's Turnpike & Atlantic Blvd, Coconut Creek", "Florida's Turnpike & Glades Rd, Boca Raton", "Florida's Turnpike & Boynton Beach Blvd, Boynton Beach", "Florida's Turnpike & Lake Worth Rd, Lake Worth", "Florida's Turnpike & Southern Blvd, West Palm Beach"];
+  const TPK = ["NW 12th St & NW 117th Ave, Miami, FL", "Florida's Turnpike & NW 41st St, Doral", "Florida's Turnpike & Okeechobee Rd, Hialeah Gardens", 'Florida\'s Turnpike & Miami Gardens Dr, Miami Gardens', "Florida's Turnpike & Miramar Pkwy, Miramar", "Florida's Turnpike & Sunrise Blvd, Sunrise", "Florida's Turnpike & Sample Rd, Coral Springs", "Florida's Turnpike & Atlantic Blvd, Coconut Creek", "Florida's Turnpike & Glades Rd, Boca Raton", "Florida's Turnpike & Boynton Beach Blvd, Boynton Beach", "Florida's Turnpike & Lake Worth Rd, Lake Worth", "Florida's Turnpike & Southern Blvd, West Palm Beach"];
   // type: 'line' (cierre de calle) | 'area' (zona controlada) | 'pt' (punto). pts: direcciones a ubicar.
   const ITEMS = [
     // --- Doral: cierres iniciales (10 al 16 dic) ---
@@ -22,7 +22,7 @@
     { id: 'pal', type: 'pt', tag: 'PAL', name: 'Salidas de la Palmetto (SR 826) a NW 36 St', detail: 'Cerradas las salidas norte y sur a NW 36 St, de 6 AM a 10 PM. Alternas: NW 25 St y NW 58 St. Ubicación aproximada.', from: '2026-12-14', to: '2026-12-15', when: '14 y 15 dic · 6 AM a 10 PM', pts: ['NW 36th St & Palmetto Expressway, Miami, FL'] },
     { id: 'demo', type: 'pt', tag: 'MANIF', name: 'Zona de manifestaciones', detail: '6200 NW 87 Ave, lado oeste, entre NW 58 St y NW 61 St. El condado la ubica "durante la cumbre"; no da fechas exactas.', from: '2026-12-14', to: '2026-12-15', when: 'durante la cumbre (14 y 15 dic)', pts: ['6200 NW 87th Ave, Doral, FL'] },
     { id: 'tpk', type: 'path', noHit: true, name: "Florida's Turnpike (SR 836 a Southern Blvd, ~70 mi)", detail: 'Lunes 14, cierre por sentido de unas 4 horas: hacia el norte desde ~3 PM y hacia el sur desde ~9 PM. No entran vehículos no autorizados hasta que lo libere la policía.', from: '2026-12-14', to: '2026-12-14', when: 'lunes 14 · norte desde ~3 PM · sur desde ~9 PM',
-      pts: TPK.map(a => a + ', FL') },
+      pts: TPK.map(a => a.includes('Turnpike') ? a + ', FL' : a) },
     { id: 'venue', type: 'pt', tag: '★', name: 'Trump National Doral (cumbre)', detail: 'Sede de la cumbre, 14 y 15 dic.', from: '2026-12-14', to: '2026-12-15', when: '14 y 15 dic', pts: ['Trump National Doral Miami, 4400 NW 87th Ave, Doral, FL'] },
     // --- Downtown Miami ---
     { id: 'i95', type: 'pt', tag: 'I-95', name: 'Rampas de la I-95 hacia Downtown / Miami Ave / Biscayne', detail: 'Cierre temporal e intermitente por el cierre de SE 3 St; el acceso se reanuda al levantar cada restricción. Ubicación aproximada.', from: '2026-12-08', to: '2026-12-15', when: '8 al 15 dic', pts: ['I-95 & SE 3rd St, Miami, FL'] },
@@ -64,39 +64,48 @@
 
   // ---------- Google ----------
   let ctx = null, resolved = null, resolving = null, shapes = new Map(), info = null, failed = [];
-  const ROAD_KEY = 'bvG20road_v1', roads = new Map(); let roadFail = 0, roadDenied = false;
+  const ROAD_KEY = 'bvG20road_v2', roads = new Map(); let roadDenied = false, roadErr = '', routesLib = null;
   const cache = () => { try { return JSON.parse(localStorage.getItem(CACHE_KEY) || '{}'); } catch (e) { return {}; } };
   const saveCache = c => { try { localStorage.setItem(CACHE_KEY, JSON.stringify(c)); } catch (e) { /* sin almacenamiento */ } };
   const inBox = (p, a) => { const b = PATHADDR.has(a) ? WIDE : BOX; return p.lat >= b.s && p.lat <= b.n && p.lng >= b.w && p.lng <= b.e; };
 
   const lenM = L => { let d = 0; for (let i = 0; i < L.length - 1; i++) { const a = metersXY(L[i + 1], L[i]); d += Math.hypot(a.x, a.y); } return d; };
   const roadCache = () => { try { return JSON.parse(localStorage.getItem(ROAD_KEY) || '{}'); } catch (e) { return {}; } };
-  // Pega un tramo a la calle: pide a Google la ruta en auto entre sus dos extremos y usa ese trazo. Si no sirve (sin permiso, o da un rodeo), queda la recta.
-  function drive(a, b) {
-    return new Promise(res => {
-      try {
-        new google.maps.DirectionsService().route({ origin: a, destination: b, travelMode: 'DRIVING' }, (r, st) => {
-          if (st !== 'OK' || !r || !r.routes || !r.routes[0]) { if (st === 'REQUEST_DENIED') roadDenied = true; return res(null); }
-          const path = r.routes[0].overview_path.map(p => ({ lat: +p.lat().toFixed(5), lng: +p.lng().toFixed(5) }));
-          const straight = lenM([a, b]);
-          res(path.length >= 2 && lenM(path) <= straight * 1.35 + 150 ? path : null);        // un rodeo largo = Google se fue por otra calle: no sirve
-        });
-      } catch (e) { res(null); }
-    });
+  // Pega un tramo a la calle: pide a Google (Routes API) la ruta en auto entre sus dos extremos y usa ese trazo.
+  // Si Google da un rodeo largo (se fue por otra calle) o falla, devuelve null: ese tramo NO se une con una recta si es de la Turnpike.
+  async function drive(a, b) {
+    try {
+      if (!routesLib) routesLib = await google.maps.importLibrary('routes');
+      const { routes } = await routesLib.Route.computeRoutes({ origin: a, destination: b, travelMode: 'DRIVING', fields: ['path'] });
+      const r = routes && routes[0]; if (!r || !r.path || r.path.length < 2) return null;
+      const num = v => +(typeof v === 'function' ? v() : v).toFixed(5);
+      const path = r.path.map(p => ({ lat: num(p.lat), lng: num(p.lng) }));
+      return lenM(path) <= lenM([a, b]) * 1.3 + 400 ? path : null;
+    } catch (e) {
+      roadErr = String((e && e.message) || e).slice(0, 200);
+      if (/permission|denied|403|not enabled|not authorized|api key/i.test(roadErr)) roadDenied = true;
+      return null;
+    }
   }
   async function resolveRoads() {
-    const c = roadCache(); let dirty = false; roadFail = 0;
+    const c = roadCache(); let dirty = false; roads.clear();
     for (const it of ITEMS) {
-      if (it.type !== 'line') continue;
-      const p = it.pts.map(a => resolved.get(a)); if (!p.every(Boolean)) continue;
-      const k = it.id + '|' + p.map(q => q.lat.toFixed(4) + ',' + q.lng.toFixed(4)).join('|');
-      if (c[k]) { roads.set(it.id, c[k]); continue; }
-      if (roadDenied) { roadFail++; continue; }
-      const path = await drive(p[0], p[1]);
-      if (path) { c[k] = path; roads.set(it.id, path); dirty = true; } else roadFail++;
+      if (it.type !== 'line' && it.type !== 'path') continue;
+      const p = it.pts.map(a => resolved.get(a)).filter(Boolean), segs = [], want = it.pts.length - 1;
+      if (p.length < 2 || (it.type === 'line' && p.length < 2)) continue;
+      for (let i = 0; i < p.length - 1; i++) {
+        const k = [p[i], p[i + 1]].map(q => q.lat.toFixed(4) + ',' + q.lng.toFixed(4)).join('|');
+        let path = c[k];
+        if (!path && !roadDenied) { path = await drive(p[i], p[i + 1]); if (path) { c[k] = path; dirty = true; } }
+        if (path) segs.push(path);
+      }
+      if (segs.length) roads.set(it.id, { segs, want });
     }
     if (dirty) { try { localStorage.setItem(ROAD_KEY, JSON.stringify(c)); } catch (e) { /* sin almacenamiento */ } }
   }
+  const snapped = it => { const r = roads.get(it.id); return !!r && r.segs.length === r.want; };
+  // grupo de trazos que se comporta como uno solo (la Turnpike son varios segmentos)
+  const group = list => ({ setMap(m) { list.forEach(x => x.setMap(m)); }, setOptions(o) { list.forEach(x => x.setOptions(o)); }, addListener(ev, fn) { list.forEach(x => x.addListener(ev, fn)); } });
   async function resolveAll() {
     if (resolved) return resolved;
     if (resolving) return resolving;
@@ -119,10 +128,14 @@
     if (!info) info = new google.maps.InfoWindow();
     ITEMS.forEach(it => {
       if (it.type === 'info') return;
-      const pts = ptsOf(it); if (!pts) return;
+      const pts = it.type === 'path' ? (roads.has(it.id) ? [] : null) : ptsOf(it); if (!pts) return;
       let sh, anchor;
       const text = `<div class="iw"><small>${esc(it.when)}</small><b>${esc(it.name)}</b><div style="margin-top:4px;max-width:260px">${esc(it.detail)}</div></div>`;
-      if (it.type === 'line' || it.type === 'path') { const path = (it.type === 'line' && roads.get(it.id)) || pts; sh = new google.maps.Polyline({ path, strokeColor: RED, strokeOpacity: 0.9, strokeWeight: it.type === 'path' ? 5 : 6, zIndex: it.type === 'path' ? 4 : 5 }); anchor = path[Math.floor(path.length / 2)]; }
+      if (it.type === 'line' || it.type === 'path') {
+        const segs = roads.has(it.id) ? roads.get(it.id).segs : [pts], weight = it.type === 'path' ? 5 : 6;
+        sh = group(segs.map(path => new google.maps.Polyline({ path, strokeColor: RED, strokeOpacity: 0.9, strokeWeight: weight, zIndex: it.type === 'path' ? 4 : 5 })));
+        const big = segs[Math.floor(segs.length / 2)]; anchor = big[Math.floor(big.length / 2)];
+      }
       else if (it.type === 'area') { sh = new google.maps.Polygon({ paths: pts, strokeColor: RED, strokeOpacity: 0.9, strokeWeight: 2, fillColor: RED, fillOpacity: 0.12, zIndex: 2 }); anchor = pts[0]; }
       else {
         const el = document.createElement('div'); el.className = 'g20pt'; el.textContent = it.tag || '•'; el.title = it.name;
@@ -149,12 +162,12 @@
   // routes: { r: { plotted:[{stop,order,key}] } }. Devuelve { html, hits: Map(route -> Set(key)) }.
   function analyze(date, routes, label) {
     const hits = new Map(), rows = [], active = [];
-    ITEMS.forEach(it => { if (activeOn(it, date) && ptsOf(it)) active.push(it); });
+    ITEMS.forEach(it => { if (activeOn(it, date) && (it.type === 'path' || ptsOf(it))) active.push(it); });
     const guards = active.filter(i => i.type !== 'pt' && i.type !== 'info' && !i.noHit);
     Object.keys(routes || {}).forEach(r => {
       (routes[r].plotted || []).forEach(p => {
         const why = [];
-        guards.forEach(it => { const t = touches(it, (it.type === 'line' && roads.get(it.id)) || ptsOf(it), { lat: p.stop.lat, lng: p.stop.lng }); if (t) why.push(`${it.name} (${t})`); });
+        guards.forEach(it => { const t = touches(it, (it.type === 'line' && roads.has(it.id) ? roads.get(it.id).segs[0] : null) || ptsOf(it), { lat: p.stop.lat, lng: p.stop.lng }); if (t) why.push(`${it.name} (${t})`); });
         if (why.length) { if (!hits.has(r)) hits.set(r, new Set()); hits.get(r).add(p.key); rows.push({ r, name: p.stop.name, order: p.order, why }); }
       });
     });
@@ -171,8 +184,9 @@
         });
       }
     }
-    const lines = active.filter(i => i.type === 'line'), onRoad = lines.filter(i => roads.has(i.id)).length;
-    if (lines.length) h += onRoad === lines.length ? `<p class="small muted">Trazo pegado a las calles: ${onRoad} de ${lines.length} tramos.</p>` : `<p class="small warn">Trazo pegado a las calles: ${onRoad} de ${lines.length} tramos${roadDenied ? ' (Google rechazó la consulta de rutas: falta activar Directions API en la llave)' : ''}; los demás van en línea recta entre sus dos esquinas.</p>`;
+    const lines = active.filter(i => i.type === 'line' || i.type === 'path'), onRoad = lines.filter(snapped).length;
+    if (lines.length) h += onRoad === lines.length ? `<p class="small muted">Trazo pegado a las calles: ${onRoad} de ${lines.length} tramos.</p>`
+      : `<p class="small warn">Trazo pegado a las calles: ${onRoad} de ${lines.length} tramos. ${lines.filter(i => !snapped(i)).map(i => esc(i.name) + (roads.has(i.id) ? ` (${roads.get(i.id).segs.length} de ${roads.get(i.id).want} segmentos)` : ' (sin trazar)')).join('; ')}. Las calles sin trazar van en línea recta entre sus esquinas; la Turnpike solo se dibuja donde Google la trazó.${roadErr ? ' Google respondió: ' + esc(roadErr) : ''}</p>`;
     if (failed.length) h += `<p class="small warn">No pude ubicar: ${esc([...new Set(failed)].join('; '))}. Esos tramos no se dibujan.</p>`;
     h += `<details class="g20-n"><summary>Notas</summary><p class="muted small">${esc(NOTE)}</p></details>`;
     return { html: h, hits };
