@@ -8,8 +8,6 @@
   const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'));
   const X = (st, av) => `NW ${ord(st)} St & NW ${ord(av)} Ave` + DOR;      // intersección "NW 41st St & NW 79th Ave, Doral, FL"
 
-  // Cruces de la Turnpike de sur a norte (SR 836 -> Southern Blvd). Se unen con rectas: es solo una guía, no el trazado real.
-  const TPK = ["NW 12th St & NW 117th Ave, Miami, FL", "Florida's Turnpike & NW 41st St, Doral", "Florida's Turnpike & Okeechobee Rd, Hialeah Gardens", 'Florida\'s Turnpike & Miami Gardens Dr, Miami Gardens', "Florida's Turnpike & Miramar Pkwy, Miramar", "Florida's Turnpike & Sunrise Blvd, Sunrise", "Florida's Turnpike & Sample Rd, Coral Springs", "Florida's Turnpike & Atlantic Blvd, Coconut Creek", "Florida's Turnpike & Glades Rd, Boca Raton", "Florida's Turnpike & Boynton Beach Blvd, Boynton Beach", "Florida's Turnpike & Lake Worth Rd, Lake Worth", "Florida's Turnpike & Southern Blvd, West Palm Beach"];
   // type: 'line' (cierre de calle) | 'area' (zona controlada) | 'pt' (punto). pts: direcciones a ubicar.
   const ITEMS = [
     // --- Doral: cierres iniciales (10 al 16 dic) ---
@@ -22,7 +20,7 @@
     { id: 'pal', type: 'pt', tag: 'PAL', name: 'Salidas de la Palmetto (SR 826) a NW 36 St', detail: 'Cerradas las salidas norte y sur a NW 36 St, de 6 AM a 10 PM. Alternas: NW 25 St y NW 58 St. Ubicación aproximada.', from: '2026-12-14', to: '2026-12-15', when: '14 y 15 dic · 6 AM a 10 PM', pts: ['NW 36th St & Palmetto Expressway, Miami, FL'] },
     { id: 'demo', type: 'pt', tag: 'MANIF', name: 'Zona de manifestaciones', detail: '6200 NW 87 Ave, lado oeste, entre NW 58 St y NW 61 St. El condado la ubica "durante la cumbre"; no da fechas exactas.', from: '2026-12-14', to: '2026-12-15', when: 'durante la cumbre (14 y 15 dic)', pts: ['6200 NW 87th Ave, Doral, FL'] },
     { id: 'tpk', type: 'path', noHit: true, name: "Florida's Turnpike (SR 836 a Southern Blvd, ~70 mi)", detail: 'Lunes 14, cierre por sentido de unas 4 horas: hacia el norte desde ~3 PM y hacia el sur desde ~9 PM. No entran vehículos no autorizados hasta que lo libere la policía.', from: '2026-12-14', to: '2026-12-14', when: 'lunes 14 · norte desde ~3 PM · sur desde ~9 PM',
-      pts: TPK.map(a => a.includes('Turnpike') ? a + ', FL' : a) },
+      pts: ["Florida's Tpke, Sweetwater, FL", 'Southern Blvd & Jog Rd, West Palm Beach, FL'], exitRe: /\b97\b/ },    // origen: la Turnpike junto a la SR 836; destino: Southern Blvd; se corta el trazo en la salida 97
     { id: 'venue', type: 'pt', tag: '★', name: 'Trump National Doral (cumbre)', detail: 'Sede de la cumbre, 14 y 15 dic.', from: '2026-12-14', to: '2026-12-15', when: '14 y 15 dic', pts: ['Trump National Doral Miami, 4400 NW 87th Ave, Doral, FL'] },
     // --- Downtown Miami ---
     { id: 'i95', type: 'pt', tag: 'I-95', name: 'Rampas de la I-95 hacia Downtown / Miami Ave / Biscayne', detail: 'Cierre temporal e intermitente por el cierre de SE 3 St; el acceso se reanuda al levantar cada restricción. Ubicación aproximada.', from: '2026-12-08', to: '2026-12-15', when: '8 al 15 dic', pts: ['I-95 & SE 3rd St, Miami, FL'] },
@@ -33,7 +31,7 @@
     // --- todo el condado ---
     { id: 'mor', type: 'info', name: 'Moratoria de obras del condado (DTPW)', detail: 'Prohíbe obra y estacionamiento de equipo en el derecho de vía de las vías del condado. El texto añade que las entregas y vaciados de concreto también están prohibidos "dentro del área de moratoria".', from: '2026-12-14', to: '2026-12-15', when: 'lun 14, 12:01 AM, a mar 15, 11:59 PM', pts: [] }
   ];
-  const NOTE = 'Fuente única: página de Miami-Dade (miamidade.gov/g20), que dice que su lista no es exhaustiva y puede cambiar con poco aviso. Trazado aproximado: cada tramo se ubica con las intersecciones que da el condado. La Turnpike se dibuja uniendo con rectas sus cruces principales (solo una guía) y no se usa para marcar paradas. El condado no publica límites de zonas restringidas ni horarios para el 14 y 15 en NW 36/41 St; recomienda coordinar las entregas con anticipación y programarlas fuera del período de la cumbre, y avisa que los vehículos de reparto pueden ser desviados a puntos alternos.';
+  const NOTE = 'Fuente única: página de Miami-Dade (miamidade.gov/g20), que dice que su lista no es exhaustiva y puede cambiar con poco aviso. Trazado aproximado: cada tramo se ubica con las intersecciones que da el condado. La Turnpike la traza Google (ruta en auto de la SR 836 a la salida 97 de Southern Blvd) y no se usa para marcar paradas. El condado no publica límites de zonas restringidas ni horarios para el 14 y 15 en NW 36/41 St; recomienda coordinar las entregas con anticipación y programarlas fuera del período de la cumbre, y avisa que los vehículos de reparto pueden ser desviados a puntos alternos.';
   const CACHE_KEY = 'bvG20geo_v1';
   const BOX = { s: 25.70, n: 25.95, w: -80.48, e: -80.12 };   // Doral, Coconut Grove y Downtown
   const WIDE = { s: 25.60, n: 26.80, w: -80.60, e: -79.95 };               // para la Turnpike (de Miami a West Palm Beach)
@@ -64,7 +62,7 @@
 
   // ---------- Google ----------
   let ctx = null, resolved = null, resolving = null, shapes = new Map(), info = null, failed = [];
-  const ROAD_KEY = 'bvG20road_v2', roads = new Map(); let roadDenied = false, roadErr = '', routesLib = null;
+  const ROAD_KEY = 'bvG20road_v3', roads = new Map(); let roadDenied = false, roadErr = '', routesLib = null;
   const cache = () => { try { return JSON.parse(localStorage.getItem(CACHE_KEY) || '{}'); } catch (e) { return {}; } };
   const saveCache = c => { try { localStorage.setItem(CACHE_KEY, JSON.stringify(c)); } catch (e) { /* sin almacenamiento */ } };
   const inBox = (p, a) => { const b = PATHADDR.has(a) ? WIDE : BOX; return p.lat >= b.s && p.lat <= b.n && p.lng >= b.w && p.lng <= b.e; };
@@ -87,13 +85,43 @@
       return null;
     }
   }
+  // La Turnpike: Google traza la ruta en auto desde la Turnpike (junto a la SR 836) hasta Southern Blvd y se corta en la salida 97.
+  // Solo se acepta si casi todo el recorrido va por "Florida's Tpke" (según las instrucciones paso a paso de Google) y mide lo que debe (~113 km / 70 mi).
+  async function driveTurnpike(a, b, exitRe) {
+    try {
+      if (!routesLib) routesLib = await google.maps.importLibrary('routes');
+      const { routes } = await routesLib.Route.computeRoutes({ origin: a, destination: b, travelMode: 'DRIVING', fields: ['path', 'legs', 'distanceMeters'] });
+      const rt = routes && routes[0]; if (!rt || !rt.path || !rt.legs || !rt.legs[0] || !rt.legs[0].steps) return null;
+      let cum = 0, tpk = 0, cut = null;
+      for (const st of rt.legs[0].steps) {
+        const txt = String(st.instructions || ''), d = st.distanceMeters || 0;
+        if (cut == null && cum > 0 && exitRe.test(txt)) { cut = cum; break; }
+        cum += d; if (/Tpke|Turnpike/i.test(txt)) tpk += d;
+      }
+      if (cut == null || tpk < cut * 0.95 || cut < 105000 || cut > 120000) return null;
+      const num = v => +(typeof v === 'function' ? v() : v).toFixed(5);
+      const path = rt.path.map(p => ({ lat: num(p.lat), lng: num(p.lng) })), total = lenM(path), want = total * (cut / (rt.distanceMeters || cut));
+      const out = [path[0]]; let acc = 0;
+      for (let i = 1; i < path.length; i++) { const seg = lenM([path[i - 1], path[i]]); if (acc + seg >= want) { const t = seg ? (want - acc) / seg : 0; out.push({ lat: +(path[i - 1].lat + (path[i].lat - path[i - 1].lat) * t).toFixed(5), lng: +(path[i - 1].lng + (path[i].lng - path[i - 1].lng) * t).toFixed(5) }); break; } acc += seg; out.push(path[i]); }
+      return out.length >= 2 ? out : null;
+    } catch (e) {
+      roadErr = String((e && e.message) || e).slice(0, 200);
+      if (/permission|denied|403|not enabled|not authorized|api key/i.test(roadErr)) roadDenied = true;
+      return null;
+    }
+  }
   async function resolveRoads() {
     const c = roadCache(); let dirty = false; roads.clear();
     for (const it of ITEMS) {
       if (it.type !== 'line' && it.type !== 'path') continue;
-      const p = it.pts.map(a => resolved.get(a)).filter(Boolean), segs = [], want = it.pts.length - 1;
-      if (p.length < 2 || (it.type === 'line' && p.length < 2)) continue;
-      for (let i = 0; i < p.length - 1; i++) {
+      const p = it.pts.map(a => resolved.get(a)).filter(Boolean), segs = [], want = it.type === 'path' ? 1 : it.pts.length - 1;
+      if (p.length < 2) continue;
+      if (it.type === 'path') {
+        const k = 'tpk|' + p.map(q => q.lat.toFixed(4) + ',' + q.lng.toFixed(4)).join('|');
+        let path = c[k];
+        if (!path && !roadDenied) { path = await driveTurnpike(p[0], p[1], it.exitRe); if (path) { c[k] = path; dirty = true; } }
+        if (path) segs.push(path);
+      } else for (let i = 0; i < p.length - 1; i++) {
         const k = [p[i], p[i + 1]].map(q => q.lat.toFixed(4) + ',' + q.lng.toFixed(4)).join('|');
         let path = c[k];
         if (!path && !roadDenied) { path = await drive(p[i], p[i + 1]); if (path) { c[k] = path; dirty = true; } }
