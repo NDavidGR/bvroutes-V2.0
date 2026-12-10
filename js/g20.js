@@ -1,7 +1,7 @@
 /* Capa "Cierres G20" del Mapa del día (cumbre en Trump National Doral, 14-15 dic 2026; cierres del 10 al 16).
    Temporal: los datos van aquí fijos (no en la base) y se borran después del 16. El trazado es APROXIMADO: cada tramo se ubica
    buscando sus intersecciones con el Geocoder de Google (se guardan en el navegador); si una no se encuentra, ese tramo no se dibuja.
-   Fuentes: Miami-Dade (miamidade.gov/g20), FDOT, Ciudad de Doral, NBC6/WSVN/Telemundo 51 (9-10 dic 2026). Los cierres cambian con poco aviso. */
+   Fuente única: Miami-Dade (miamidade.gov/g20), texto pegado el 10 dic 2026. Los cierres cambian con poco aviso. */
 (function () {
   const RED = '#e53935', GREY = '#8a8d93', NEAR_M = 350;
   const DOR = ', Doral, FL';
@@ -12,21 +12,30 @@
   const TPK = ["Florida's Turnpike & Dolphin Expressway, Miami", "Florida's Turnpike & NW 41st St, Doral", "Florida's Turnpike & Okeechobee Rd, Hialeah Gardens", 'Florida\'s Turnpike & Miami Gardens Dr, Miami Gardens', "Florida's Turnpike & Miramar Pkwy, Miramar", "Florida's Turnpike & Sunrise Blvd, Sunrise", "Florida's Turnpike & Sample Rd, Coral Springs", "Florida's Turnpike & Atlantic Blvd, Coconut Creek", "Florida's Turnpike & Glades Rd, Boca Raton", "Florida's Turnpike & Boynton Beach Blvd, Boynton Beach", "Florida's Turnpike & Lake Worth Rd, Lake Worth", "Florida's Turnpike & Southern Blvd, West Palm Beach"];
   // type: 'line' (cierre de calle) | 'area' (zona controlada) | 'pt' (punto). pts: direcciones a ubicar.
   const ITEMS = [
-    { id: 'c36', type: 'line', name: 'NW 36 St', detail: 'Cerrada entre NW 79 Ave y NW 97 Ave', from: '2026-12-10', to: '2026-12-16', when: 'todo el día · 10 al 16 dic', pts: [X(36, 79), X(36, 97)] },
-    { id: 'c41', type: 'line', name: 'NW 41 St', detail: 'Cerrada entre NW 79 Ave y NW 97 Ave', from: '2026-12-10', to: '2026-12-16', when: 'todo el día · 10 al 16 dic', pts: [X(41, 79), X(41, 97)] },
-    { id: 'c87', type: 'line', name: 'NW 87 Ave', detail: 'Cerrada entre NW 33 St y NW 58 St', from: '2026-12-10', to: '2026-12-16', when: 'todo el día · 10 al 16 dic', pts: [X(33, 87), X(58, 87)] },
-    { id: 'm36', type: 'line', name: 'NW 36 St hasta la Turnpike', detail: 'Cierre total entre NW 87 Ave y la Turnpike (aprox. NW 117 Ave)', from: '2026-12-14', to: '2026-12-14', when: 'lunes 14 · 3:00 a 6:30 PM', pts: [X(36, 87), X(36, 117)] },
-    { id: 'm41', type: 'line', name: 'NW 41 St hasta la Turnpike', detail: 'Cierre total entre NW 87 Ave y la Turnpike (aprox. NW 117 Ave)', from: '2026-12-14', to: '2026-12-14', when: 'lunes 14 · 3:00 a 6:30 PM', pts: [X(41, 87), X(41, 117)] },
-    { id: 'ring', type: 'area', name: 'Zona de control estricto (aprox.)', detail: 'Alrededor de NW 41 St (NW 84 a 94 Ave) y NW 87 Ave (NW 33 a 58 St). Solo entra quien vive o trabaja ahí o tiene necesidad autorizada; camiones comerciales: primero a inspección en Doral Central Park.', from: '2026-12-12', to: '2026-12-16', when: 'controles desde el sáb 12, 8 AM · hasta el 16',
-      pts: [X(33, 84), X(33, 94), X(58, 94), X(58, 84)] },
-    { id: 'tpk', type: 'path', noHit: true, name: "Florida's Turnpike (SR 836 a Southern Blvd, ~70 mi)", detail: 'Lunes 14, cierre por sentido de unas 4 horas: hacia el norte ~3 a 7 PM (también se bloquean sus entradas) y hacia el sur ~9 PM a 1 AM del martes 15. La SR 836 es el límite sur; no se anunció cerrada.', from: '2026-12-14', to: '2026-12-14', when: 'lunes 14 · norte 3 a 7 PM · sur 9 PM a 1 AM',
+    // --- Doral: cierres iniciales (10 al 16 dic) ---
+    { id: 'c36', type: 'line', name: 'NW 36 St', detail: 'Cerrada entre NW 79 Ave y NW 97 Ave. Alternas: NW 12 St, NW 25 St, NW 74 St.', from: '2026-12-10', to: '2026-12-16', when: 'todo el día · 10 al 16 dic', pts: [X(36, 79), X(36, 97)] },
+    { id: 'c41', type: 'line', name: 'NW 41 St', detail: 'Cerrada entre NW 79 Ave y NW 97 Ave. Alternas: NW 12 St, NW 25 St, NW 74 St.', from: '2026-12-10', to: '2026-12-16', when: 'todo el día · 10 al 16 dic', pts: [X(41, 79), X(41, 97)] },
+    { id: 'c87', type: 'line', name: 'NW 87 Ave', detail: 'Cerrada entre NW 33 St y NW 58 St. Alternas: NW 72 Ave, NW 79 Ave.', from: '2026-12-10', to: '2026-12-16', when: 'todo el día · 10 al 16 dic', pts: [X(33, 87), X(58, 87)] },
+    // --- Doral: cierres ampliados (14 y 15 dic) ---
+    { id: 'm36', type: 'line', name: 'NW 36 St hasta la Turnpike', detail: 'Cerrada entre NW 79 Ave y la Turnpike / NW 117 Ave. Alternas: NW 12 St, NW 25 St, NW 74 St.', from: '2026-12-14', to: '2026-12-15', when: '14 y 15 dic · sin horario publicado', pts: [X(36, 79), X(36, 117)] },
+    { id: 'm41', type: 'line', name: 'NW 41 St hasta la Turnpike', detail: 'Cerrada entre NW 79 Ave y la Turnpike / NW 117 Ave. Alternas: NW 12 St, NW 25 St, NW 74 St.', from: '2026-12-14', to: '2026-12-15', when: '14 y 15 dic · sin horario publicado', pts: [X(41, 79), X(41, 117)] },
+    { id: 'pal', type: 'pt', tag: 'PAL', name: 'Salidas de la Palmetto (SR 826) a NW 36 St', detail: 'Cerradas las salidas norte y sur a NW 36 St, de 6 AM a 10 PM. Alternas: NW 25 St y NW 58 St. Ubicación aproximada.', from: '2026-12-14', to: '2026-12-15', when: '14 y 15 dic · 6 AM a 10 PM', pts: ['NW 36th St & Palmetto Expressway, Miami, FL'] },
+    { id: 'demo', type: 'pt', tag: 'MANIF', name: 'Zona de manifestaciones', detail: '6200 NW 87 Ave, lado oeste, entre NW 58 St y NW 61 St. El condado la ubica "durante la cumbre"; no da fechas exactas.', from: '2026-12-14', to: '2026-12-15', when: 'durante la cumbre (14 y 15 dic)', pts: ['6200 NW 87th Ave, Doral, FL'] },
+    { id: 'tpk', type: 'path', noHit: true, name: "Florida's Turnpike (SR 836 a Southern Blvd, ~70 mi)", detail: 'Lunes 14, cierre por sentido de unas 4 horas: hacia el norte desde ~3 PM y hacia el sur desde ~9 PM. No entran vehículos no autorizados hasta que lo libere la policía.', from: '2026-12-14', to: '2026-12-14', when: 'lunes 14 · norte desde ~3 PM · sur desde ~9 PM',
       pts: TPK.map(a => a + ', FL') },
-    { id: 'insp', type: 'pt', name: 'Sitio de inspección (Doral Central Park)', detail: 'Los camiones comerciales que deban entrar a la zona se presentan aquí; los inspeccionan y los escoltan. La ciudad no publicó el horario.', from: '2026-12-11', to: '2026-12-16', when: '11 al 16 dic', pts: ['Doral Central Park, 3000 NW 87th Ave, Doral, FL'] },
-    { id: 'venue', type: 'pt', name: 'Trump National Doral (cumbre)', detail: 'Sede de la cumbre, 14 y 15 dic.', from: '2026-12-14', to: '2026-12-15', when: '14 y 15 dic', pts: ['Trump National Doral Miami, 4400 NW 87th Ave, Doral, FL'] }
+    { id: 'venue', type: 'pt', tag: '★', name: 'Trump National Doral (cumbre)', detail: 'Sede de la cumbre, 14 y 15 dic.', from: '2026-12-14', to: '2026-12-15', when: '14 y 15 dic', pts: ['Trump National Doral Miami, 4400 NW 87th Ave, Doral, FL'] },
+    // --- Downtown Miami ---
+    { id: 'i95', type: 'pt', tag: 'I-95', name: 'Rampas de la I-95 hacia Downtown / Miami Ave / Biscayne', detail: 'Cierre temporal e intermitente por el cierre de SE 3 St; el acceso se reanuda al levantar cada restricción. Ubicación aproximada.', from: '2026-12-08', to: '2026-12-15', when: '8 al 15 dic', pts: ['I-95 & SE 3rd St, Miami, FL'] },
+    { id: 'se3s', type: 'line', name: 'SE 3 St', detail: 'Cierre total de SE 2 Ave a Biscayne Blvd.', from: '2026-12-12', to: '2026-12-15', when: 'todo el día · 12 al 15 dic', pts: ['SE 3rd St & SE 2nd Ave, Miami, FL', 'SE 3rd St & Biscayne Blvd, Miami, FL'] },
+    { id: 'se3a', type: 'line', name: 'SE 3 Ave', detail: 'Cierre total de Biscayne Blvd Way a SE 2 St.', from: '2026-12-12', to: '2026-12-15', when: 'todo el día · 12 al 15 dic', pts: ['SE 3rd Ave & Biscayne Blvd Way, Miami, FL', 'SE 3rd Ave & SE 2nd St, Miami, FL'] },
+    // --- Coconut Grove ---
+    { id: 'cg', type: 'line', name: 'South Miami Ave (Coconut Grove)', detail: 'Un solo carril entre SW 32 Rd y Mercy Way desde las 8 PM del 13 hasta ~11:59 PM del 14. Cierre total el lunes 14 de 10 AM a 3 PM.', from: '2026-12-13', to: '2026-12-14', when: 'un carril desde 8 PM del 13 · cierre total lun 14, 10 AM a 3 PM', pts: ['S Miami Ave & SW 32nd Rd, Miami, FL', 'S Miami Ave & Mercy Way, Miami, FL'] },
+    // --- todo el condado ---
+    { id: 'mor', type: 'info', name: 'Moratoria de obras del condado (DTPW)', detail: 'Prohíbe obra y estacionamiento de equipo en el derecho de vía de las vías del condado. El texto añade que las entregas y vaciados de concreto también están prohibidos "dentro del área de moratoria".', from: '2026-12-14', to: '2026-12-15', when: 'lun 14, 12:01 AM, a mar 15, 11:59 PM', pts: [] }
   ];
-  const NOTE = 'Trazado aproximado. El anillo exterior (Policía de Doral) no tiene límites publicados y no se dibuja. La Turnpike (lunes 14, SR 836 a Southern Blvd) se muestra uniendo con rectas sus cruces principales: es solo una guía de dónde está el cierre, no el trazado exacto, y no se usa para marcar paradas.';
+  const NOTE = 'Fuente única: página de Miami-Dade (miamidade.gov/g20), que dice que su lista no es exhaustiva y puede cambiar con poco aviso. Trazado aproximado: cada tramo se ubica con las intersecciones que da el condado. La Turnpike se dibuja uniendo con rectas sus cruces principales (solo una guía) y no se usa para marcar paradas. El condado no publica límites de zonas restringidas ni horarios para el 14 y 15 en NW 36/41 St; recomienda coordinar las entregas con anticipación y programarlas fuera del período de la cumbre, y avisa que los vehículos de reparto pueden ser desviados a puntos alternos.';
   const CACHE_KEY = 'bvG20geo_v1';
-  const BOX = { s: 25.70, n: 25.95, w: -80.48, e: -80.20 };
+  const BOX = { s: 25.70, n: 25.95, w: -80.48, e: -80.12 };   // Doral, Coconut Grove y Downtown
   const WIDE = { s: 25.60, n: 26.80, w: -80.60, e: -79.95 };               // para la Turnpike (de Miami a West Palm Beach)
   const PATHADDR = new Set(ITEMS.filter(i => i.type === 'path').flatMap(i => i.pts));               // si Google devuelve algo fuera de aquí, no es Doral: se descarta
 
@@ -80,13 +89,14 @@
     if (!ctx || !resolved || shapes.size) return;
     if (!info) info = new google.maps.InfoWindow();
     ITEMS.forEach(it => {
+      if (it.type === 'info') return;
       const pts = ptsOf(it); if (!pts) return;
       let sh, anchor;
       const text = `<div class="iw"><small>${esc(it.when)}</small><b>${esc(it.name)}</b><div style="margin-top:4px;max-width:260px">${esc(it.detail)}</div></div>`;
       if (it.type === 'line' || it.type === 'path') { sh = new google.maps.Polyline({ path: pts, strokeColor: RED, strokeOpacity: 0.9, strokeWeight: it.type === 'path' ? 5 : 6, zIndex: it.type === 'path' ? 4 : 5 }); const mid = pts[Math.floor(pts.length / 2)]; anchor = it.type === 'path' ? mid : { lat: (pts[0].lat + pts[1].lat) / 2, lng: (pts[0].lng + pts[1].lng) / 2 }; }
       else if (it.type === 'area') { sh = new google.maps.Polygon({ paths: pts, strokeColor: RED, strokeOpacity: 0.9, strokeWeight: 2, fillColor: RED, fillOpacity: 0.12, zIndex: 2 }); anchor = pts[0]; }
       else {
-        const el = document.createElement('div'); el.className = 'g20pt'; el.textContent = it.id === 'venue' ? '★' : 'INSP'; el.title = it.name;
+        const el = document.createElement('div'); el.className = 'g20pt'; el.textContent = it.tag || '•'; el.title = it.name;
         sh = new google.maps.marker.AdvancedMarkerElement({ position: pts[0], content: el, zIndex: 6 }); anchor = pts[0];
       }
       const open = e => { info.setContent(text); info.setPosition((e && e.latLng) || anchor); info.open({ map: ctx.map }); };
@@ -111,7 +121,7 @@
   function analyze(date, routes, label) {
     const hits = new Map(), rows = [], active = [];
     ITEMS.forEach(it => { if (activeOn(it, date) && ptsOf(it)) active.push(it); });
-    const guards = active.filter(i => i.type !== 'pt' && !i.noHit);
+    const guards = active.filter(i => i.type !== 'pt' && i.type !== 'info' && !i.noHit);
     Object.keys(routes || {}).forEach(r => {
       (routes[r].plotted || []).forEach(p => {
         const why = [];
