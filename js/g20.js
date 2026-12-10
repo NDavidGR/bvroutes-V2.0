@@ -11,27 +11,27 @@
   // type: 'line' (cierre de calle) | 'area' (zona controlada) | 'pt' (punto). pts: direcciones a ubicar.
   const ITEMS = [
     // --- Doral: cierres iniciales (10 al 16 dic) ---
-    { id: 'c36', type: 'line', name: 'NW 36 St', detail: 'Cerrada entre NW 79 Ave y NW 97 Ave. Alternas: NW 12 St, NW 25 St, NW 74 St.', from: '2026-12-10', to: '2026-12-16', when: 'todo el día · 10 al 16 dic', pts: [X(36, 79), X(36, 97)] },
-    { id: 'c41', type: 'line', name: 'NW 41 St', detail: 'Cerrada entre NW 79 Ave y NW 97 Ave. Alternas: NW 12 St, NW 25 St, NW 74 St.', from: '2026-12-10', to: '2026-12-16', when: 'todo el día · 10 al 16 dic', pts: [X(41, 79), X(41, 97)] },
-    { id: 'c87', type: 'line', name: 'NW 87 Ave', detail: 'Cerrada entre NW 33 St y NW 58 St. Alternas: NW 72 Ave, NW 79 Ave.', from: '2026-12-10', to: '2026-12-16', when: 'todo el día · 10 al 16 dic', pts: [X(33, 87), X(58, 87)] },
+    { id: 'c36', type: 'line', name: 'NW 36 St', detail: 'Fully closed between NW 79 Ave and NW 97 Ave. Alternate routes: NW 12 St, NW 25 St, NW 74 St.', from: '2026-12-10', to: '2026-12-16', when: 'all day · Dec 10–16', pts: [X(36, 79), X(36, 97)] },
+    { id: 'c41', type: 'line', name: 'NW 41 St', detail: 'Fully closed between NW 79 Ave and NW 97 Ave. Alternate routes: NW 12 St, NW 25 St, NW 74 St.', from: '2026-12-10', to: '2026-12-16', when: 'all day · Dec 10–16', pts: [X(41, 79), X(41, 97)] },
+    { id: 'c87', type: 'line', name: 'NW 87 Ave', detail: 'Fully closed between NW 33 St and NW 58 St. Alternate routes: NW 72 Ave, NW 79 Ave.', from: '2026-12-10', to: '2026-12-16', when: 'all day · Dec 10–16', pts: [X(33, 87), X(58, 87)] },
     // --- Doral: cierres ampliados (14 y 15 dic) ---
-    { id: 'm36', type: 'line', name: 'NW 36 St hasta la Turnpike', detail: 'Cerrada entre NW 79 Ave y la Turnpike / NW 117 Ave. Alternas: NW 12 St, NW 25 St, NW 74 St.', from: '2026-12-14', to: '2026-12-15', when: '14 y 15 dic · sin horario publicado', pts: [X(36, 79), X(36, 117)] },
-    { id: 'm41', type: 'line', name: 'NW 41 St hasta la Turnpike', detail: 'Cerrada entre NW 79 Ave y la Turnpike / NW 117 Ave. Alternas: NW 12 St, NW 25 St, NW 74 St.', from: '2026-12-14', to: '2026-12-15', when: '14 y 15 dic · sin horario publicado', pts: [X(41, 79), X(41, 117)] },
-    { id: 'pal', type: 'pt', tag: 'PAL', name: 'Salidas de la Palmetto (SR 826) a NW 36 St', detail: 'Cerradas las salidas norte y sur a NW 36 St, de 6 AM a 10 PM. Alternas: NW 25 St y NW 58 St. Ubicación aproximada.', from: '2026-12-14', to: '2026-12-15', when: '14 y 15 dic · 6 AM a 10 PM', pts: ['NW 36th St & Palmetto Expressway, Miami, FL'] },
-    { id: 'demo', type: 'pt', tag: 'MANIF', name: 'Zona de manifestaciones', detail: '6200 NW 87 Ave, lado oeste, entre NW 58 St y NW 61 St. El condado la ubica "durante la cumbre"; no da fechas exactas.', from: '2026-12-14', to: '2026-12-15', when: 'durante la cumbre (14 y 15 dic)', pts: ['6200 NW 87th Ave, Doral, FL'] },
-    { id: 'tpk', type: 'path', noHit: true, name: "Florida's Turnpike (SR 836 a Southern Blvd, ~70 mi)", detail: 'Lunes 14, cierre por sentido de unas 4 horas: hacia el norte desde ~3 PM y hacia el sur desde ~9 PM. No entran vehículos no autorizados hasta que lo libere la policía.', from: '2026-12-14', to: '2026-12-14', when: 'lunes 14 · norte desde ~3 PM · sur desde ~9 PM',
+    { id: 'm36', type: 'line', name: 'NW 36 St to the Turnpike', detail: 'Fully closed between NW 79 Ave and the Turnpike / NW 117 Ave. Alternate routes: NW 12 St, NW 25 St, NW 74 St.', from: '2026-12-14', to: '2026-12-15', when: 'Dec 14–15 · no hours published', pts: [X(36, 79), X(36, 117)] },
+    { id: 'm41', type: 'line', name: 'NW 41 St to the Turnpike', detail: 'Fully closed between NW 79 Ave and the Turnpike / NW 117 Ave. Alternate routes: NW 12 St, NW 25 St, NW 74 St.', from: '2026-12-14', to: '2026-12-15', when: 'Dec 14–15 · no hours published', pts: [X(41, 79), X(41, 117)] },
+    { id: 'pal', type: 'pt', tag: 'PAL', name: 'Palmetto Expressway (SR 826) exit ramps to NW 36 St', detail: 'Northbound and southbound exit ramps to NW 36 St closed from 6 AM to 10 PM. Alternate exits: NW 25 St and NW 58 St. Approximate location.', from: '2026-12-14', to: '2026-12-15', when: 'Dec 14–15 · 6 AM to 10 PM', pts: ['NW 36th St & Palmetto Expressway, Miami, FL'] },
+    { id: 'demo', type: 'pt', tag: 'MANIF', name: 'Designated demonstration area', detail: '6200 NW 87 Ave, west side, between NW 58 St and NW 61 St. The county says "during the summit"; it gives no exact dates.', from: '2026-12-14', to: '2026-12-15', when: 'during the summit (Dec 14–15)', pts: ['6200 NW 87th Ave, Doral, FL'] },
+    { id: 'tpk', type: 'path', noHit: true, name: "Florida's Turnpike (SR 836 to Southern Blvd, ~70 mi)", detail: 'Monday Dec 14: about 4 hours closed in each direction, northbound from ~3 PM and southbound from ~9 PM. No unauthorized vehicles allowed on until law enforcement clears it.', from: '2026-12-14', to: '2026-12-14', when: 'Mon Dec 14 · northbound from ~3 PM · southbound from ~9 PM',
       pts: ["Florida's Tpke, Sweetwater, FL", 'Southern Blvd & Jog Rd, West Palm Beach, FL'], exitRe: /\b97\b/ },    // origen: la Turnpike junto a la SR 836; destino: Southern Blvd; se corta el trazo en la salida 97
-    { id: 'venue', type: 'pt', tag: '★', name: 'Trump National Doral (cumbre)', detail: 'Sede de la cumbre, 14 y 15 dic.', from: '2026-12-14', to: '2026-12-15', when: '14 y 15 dic', pts: ['Trump National Doral Miami, 4400 NW 87th Ave, Doral, FL'] },
+    { id: 'venue', type: 'pt', tag: '★', name: 'Trump National Doral (summit venue)', detail: 'Summit venue, Dec 14–15.', from: '2026-12-14', to: '2026-12-15', when: 'Dec 14–15', pts: ['Trump National Doral Miami, 4400 NW 87th Ave, Doral, FL'] },
     // --- Downtown Miami ---
-    { id: 'i95', type: 'pt', tag: 'I-95', name: 'Rampas de la I-95 hacia Downtown / Miami Ave / Biscayne', detail: 'Cierre temporal e intermitente por el cierre de SE 3 St; el acceso se reanuda al levantar cada restricción. Ubicación aproximada.', from: '2026-12-08', to: '2026-12-15', when: '8 al 15 dic', pts: ['I-95 & SE 3rd St, Miami, FL'] },
-    { id: 'se3s', type: 'line', name: 'SE 3 St', detail: 'Cierre total de SE 2 Ave a Biscayne Blvd.', from: '2026-12-12', to: '2026-12-15', when: 'todo el día · 12 al 15 dic', pts: ['SE 3rd St & SE 2nd Ave, Miami, FL', 'SE 3rd St & Biscayne Blvd, Miami, FL'] },
-    { id: 'se3a', type: 'line', name: 'SE 3 Ave', detail: 'Cierre total de Biscayne Blvd Way a SE 2 St.', from: '2026-12-12', to: '2026-12-15', when: 'todo el día · 12 al 15 dic', pts: ['SE 3rd Ave & Biscayne Blvd Way, Miami, FL', 'SE 3rd Ave & SE 2nd St, Miami, FL'] },
+    { id: 'i95', type: 'pt', tag: 'I-95', name: 'I-95 ramps toward Downtown / Miami Ave / Biscayne Blvd', detail: 'Temporary closure with intermittent ramp restrictions due to the SE 3rd Street closure; access resumes after each restriction is lifted. Approximate location.', from: '2026-12-08', to: '2026-12-15', when: 'Dec 8–15', pts: ['I-95 & SE 3rd St, Miami, FL'] },
+    { id: 'se3s', type: 'line', name: 'SE 3 St', detail: 'Full closure from SE 2 Ave to Biscayne Blvd.', from: '2026-12-12', to: '2026-12-15', when: 'all day · Dec 12–15', pts: ['SE 3rd St & SE 2nd Ave, Miami, FL', 'SE 3rd St & Biscayne Blvd, Miami, FL'] },
+    { id: 'se3a', type: 'line', name: 'SE 3 Ave', detail: 'Full closure from Biscayne Blvd Way to SE 2 St.', from: '2026-12-12', to: '2026-12-15', when: 'all day · Dec 12–15', pts: ['SE 3rd Ave & Biscayne Blvd Way, Miami, FL', 'SE 3rd Ave & SE 2nd St, Miami, FL'] },
     // --- Coconut Grove ---
-    { id: 'cg', type: 'line', name: 'South Miami Ave (Coconut Grove)', detail: 'Un solo carril entre SW 32 Rd y Mercy Way desde las 8 PM del 13 hasta ~11:59 PM del 14. Cierre total el lunes 14 de 10 AM a 3 PM.', from: '2026-12-13', to: '2026-12-14', when: 'un carril desde 8 PM del 13 · cierre total lun 14, 10 AM a 3 PM', pts: ['S Miami Ave & SW 32nd Rd, Miami, FL', 'S Miami Ave & Mercy Way, Miami, FL'] },
+    { id: 'cg', type: 'line', name: 'South Miami Ave (Coconut Grove)', detail: 'Reduced to one lane between SW 32 Rd and Mercy Way from 8 PM on Dec 13 until ~11:59 PM on Dec 14. Full closure Monday Dec 14, 10 AM to 3 PM.', from: '2026-12-13', to: '2026-12-14', when: 'one lane from 8 PM Dec 13 · full closure Mon Dec 14, 10 AM to 3 PM', pts: ['S Miami Ave & SW 32nd Rd, Miami, FL', 'S Miami Ave & Mercy Way, Miami, FL'] },
     // --- todo el condado ---
-    { id: 'mor', type: 'info', name: 'Moratoria de obras del condado (DTPW)', detail: 'Prohíbe obra y estacionamiento de equipo en el derecho de vía de las vías del condado. El texto añade que las entregas y vaciados de concreto también están prohibidos "dentro del área de moratoria".', from: '2026-12-14', to: '2026-12-15', when: 'lun 14, 12:01 AM, a mar 15, 11:59 PM', pts: [] }
+    { id: 'mor', type: 'info', name: 'County construction moratorium (DTPW)', detail: 'Bans construction work and staging in the right-of-way of county-maintained roads. The text adds that deliveries and concrete pours are also prohibited "within the moratorium area".', from: '2026-12-14', to: '2026-12-15', when: 'Mon Dec 14, 12:01 AM, to Tue Dec 15, 11:59 PM', pts: [] }
   ];
-  const NOTE = 'Fuente única: página de Miami-Dade (miamidade.gov/g20), que dice que su lista no es exhaustiva y puede cambiar con poco aviso. Trazado aproximado: cada tramo se ubica con las intersecciones que da el condado. La Turnpike la traza Google (ruta en auto de la SR 836 a la salida 97 de Southern Blvd) y no se usa para marcar paradas. El condado no publica límites de zonas restringidas ni horarios para el 14 y 15 en NW 36/41 St; recomienda coordinar las entregas con anticipación y programarlas fuera del período de la cumbre, y avisa que los vehículos de reparto pueden ser desviados a puntos alternos.';
+  const NOTE = 'Single source: the Miami-Dade County page (miamidade.gov/g20), which says its list is not exhaustive and may change with limited notice. Drawn approximately: each stretch is placed from the intersections the county gives. The Turnpike is traced by Google (driving route from SR 836 to the Southern Blvd exit 97) and is not used to flag stops. The county does not publish restricted-zone boundaries or hours for Dec 14–15 on NW 36/41 St; it recommends coordinating deliveries in advance and scheduling them outside the summit period, and warns that delivery vehicles may be redirected to alternate locations.';
   const CACHE_KEY = 'bvG20geo_v1';
   const BOX = { s: 25.70, n: 25.95, w: -80.48, e: -80.12 };   // Doral, Coconut Grove y Downtown
   const WIDE = { s: 25.60, n: 26.80, w: -80.60, e: -79.95 };               // para la Turnpike (de Miami a West Palm Beach)
@@ -54,8 +54,8 @@
   }
   // ¿Cómo toca esta parada al elemento? 'dentro' | 'a N m' | null
   function touches(it, pts, p) {
-    if (it.type === 'line') { let d = Infinity; for (let i = 0; i < pts.length - 1; i++) d = Math.min(d, distToSegM(p, pts[i], pts[i + 1])); return d <= NEAR_M ? `a ${Math.round(d / 10) * 10} m` : null; }   // pts puede ser el trazo por calles (varios puntos)
-    if (it.type === 'area') { if (inPoly(p, pts)) return 'dentro'; let d = Infinity; for (let i = 0; i < pts.length; i++) d = Math.min(d, distToSegM(p, pts[i], pts[(i + 1) % pts.length])); return d <= NEAR_M ? `a ${Math.round(d / 10) * 10} m` : null; }
+    if (it.type === 'line') { let d = Infinity; for (let i = 0; i < pts.length - 1; i++) d = Math.min(d, distToSegM(p, pts[i], pts[i + 1])); return d <= NEAR_M ? `${Math.round(d / 10) * 10} m away` : null; }   // pts puede ser el trazo por calles (varios puntos)
+    if (it.type === 'area') { if (inPoly(p, pts)) return 'inside'; let d = Infinity; for (let i = 0; i < pts.length; i++) d = Math.min(d, distToSegM(p, pts[i], pts[(i + 1) % pts.length])); return d <= NEAR_M ? `${Math.round(d / 10) * 10} m away` : null; }
     return null;
   }
   window.__BVG20_TEST = { ord, X, ITEMS, activeOn, distToSegM, inPoly, touches };
@@ -209,23 +209,23 @@
       });
     });
     if (!active.some(i => i.type !== 'pt')) return { html: '', hits };       // ese día no hay cierres: no se ocupa espacio (los de otros días siguen en gris en el mapa)
-    let h = `<div class="g20-h"><b>Cierres G20</b> · ${esc(date)}</div>`;
+    let h = `<div class="g20-h"><b>G20 closures</b> · ${esc(date)}</div>`;
     h += '<ul class="g20-l">' + active.filter(i => i.type !== 'pt').map(i => `<li><b>${esc(i.name)}</b> · ${esc(i.when)}</li>`).join('') + '</ul>';
     if (active.some(i => i.type !== 'pt')) {
-      if (!rows.length) h += '<p class="small">Ninguna parada del plan de ese día queda a menos de 350 m de un cierre ni dentro de la zona.</p>';
+      if (!rows.length) h += '<p class="small">No stop in the plan for that day is within 350 m of a closure.</p>';
       else {
         const by = new Map(); rows.forEach(x => { if (!by.has(x.r)) by.set(x.r, []); by.get(x.r).push(x); });
-        h += `<p class="small"><b>${rows.length} parada${rows.length !== 1 ? 's' : ''} del plan afectada${rows.length !== 1 ? 's' : ''}</b> (resaltadas en el mapa):</p>`;
+        h += `<p class="small"><b>${rows.length} planned stop${rows.length !== 1 ? 's' : ''} affected</b> (highlighted on the map):</p>`;
         [...by.keys()].sort((a, b) => Number(a) - Number(b)).forEach(r => {
           h += `<div class="g20-r"><b>${esc(label(r))}</b>` + by.get(r).sort((a, b) => a.order - b.order).map(x => `<div>#${x.order} ${esc(x.name)} <span class="muted">· ${esc(x.why.join('; '))}</span></div>`).join('') + '</div>';
         });
       }
     }
     const lines = active.filter(i => i.type === 'line' || i.type === 'path'), onRoad = lines.filter(snapped).length;
-    if (lines.length) h += onRoad === lines.length ? `<p class="small muted">Trazo pegado a las calles: ${onRoad} de ${lines.length} tramos.</p>`
-      : `<p class="small warn">Trazo pegado a las calles: ${onRoad} de ${lines.length} tramos. ${lines.filter(i => !snapped(i)).map(i => esc(i.name) + (roads.has(i.id) ? ` (${roads.get(i.id).segs.length} de ${roads.get(i.id).want} segmentos)` : ' (sin trazar)')).join('; ')}. Las calles sin trazar van en línea recta entre sus esquinas; la Turnpike solo se dibuja donde Google la trazó.${roadErr ? ' Google respondió: ' + esc(roadErr) : ''}</p>`;
-    if (failed.length) h += `<p class="small warn">No pude ubicar: ${esc([...new Set(failed)].join('; '))}. Esos tramos no se dibujan.</p>`;
-    h += `<details class="g20-n"><summary>Notas</summary><p class="muted small">${esc(NOTE)}</p></details>`;
+    if (lines.length) h += onRoad === lines.length ? `<p class="small muted">Snapped to roads: ${onRoad} of ${lines.length} stretches.</p>`
+      : `<p class="small warn">Snapped to roads: ${onRoad} of ${lines.length} stretches. ${lines.filter(i => !snapped(i)).map(i => esc(i.name) + (roads.has(i.id) ? ` (${roads.get(i.id).segs.length} of ${roads.get(i.id).want} segments)` : ' (not traced)')).join('; ')}. Streets that could not be traced are drawn as straight lines between their corners; the Turnpike is only drawn where Google traced it.${roadErr ? ' Google replied: ' + esc(roadErr) : ''}</p>`;
+    if (failed.length) h += `<p class="small warn">Could not locate: ${esc([...new Set(failed)].join('; '))}. Those stretches are not drawn.</p>`;
+    h += `<details class="g20-n"><summary>Notes</summary><p class="muted small">${esc(NOTE)}</p></details>`;
     return { html: h, hits };
   }
 
