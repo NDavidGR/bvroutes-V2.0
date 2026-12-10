@@ -56,7 +56,7 @@
   }
   // ¿Cómo toca esta parada al elemento? 'dentro' | 'a N m' | null
   function touches(it, pts, p) {
-    if (it.type === 'line') { const d = distToSegM(p, pts[0], pts[1]); return d <= NEAR_M ? `a ${Math.round(d / 10) * 10} m` : null; }
+    if (it.type === 'line') { let d = Infinity; for (let i = 0; i < pts.length - 1; i++) d = Math.min(d, distToSegM(p, pts[i], pts[i + 1])); return d <= NEAR_M ? `a ${Math.round(d / 10) * 10} m` : null; }   // pts puede ser el trazo por calles (varios puntos)
     if (it.type === 'area') { if (inPoly(p, pts)) return 'dentro'; let d = Infinity; for (let i = 0; i < pts.length; i++) d = Math.min(d, distToSegM(p, pts[i], pts[(i + 1) % pts.length])); return d <= NEAR_M ? `a ${Math.round(d / 10) * 10} m` : null; }
     return null;
   }
@@ -64,10 +64,39 @@
 
   // ---------- Google ----------
   let ctx = null, resolved = null, resolving = null, shapes = new Map(), info = null, failed = [];
+  const ROAD_KEY = 'bvG20road_v1', roads = new Map(); let roadFail = 0, roadDenied = false;
   const cache = () => { try { return JSON.parse(localStorage.getItem(CACHE_KEY) || '{}'); } catch (e) { return {}; } };
   const saveCache = c => { try { localStorage.setItem(CACHE_KEY, JSON.stringify(c)); } catch (e) { /* sin almacenamiento */ } };
   const inBox = (p, a) => { const b = PATHADDR.has(a) ? WIDE : BOX; return p.lat >= b.s && p.lat <= b.n && p.lng >= b.w && p.lng <= b.e; };
 
+  const lenM = L => { let d = 0; for (let i = 0; i < L.length - 1; i++) { const a = metersXY(L[i + 1], L[i]); d += Math.hypot(a.x, a.y); } return d; };
+  const roadCache = () => { try { return JSON.parse(localStorage.getItem(ROAD_KEY) || '{}'); } catch (e) { return {}; } };
+  // Pega un tramo a la calle: pide a Google la ruta en auto entre sus dos extremos y usa ese trazo. Si no sirve (sin permiso, o da un rodeo), queda la recta.
+  function drive(a, b) {
+    return new Promise(res => {
+      try {
+        new google.maps.DirectionsService().route({ origin: a, destination: b, travelMode: 'DRIVING' }, (r, st) => {
+          if (st !== 'OK' || !r || !r.routes || !r.routes[0]) { if (st === 'REQUEST_DENIED') roadDenied = true; return res(null); }
+          const path = r.routes[0].overview_path.map(p => ({ lat: +p.lat().toFixed(5), lng: +p.lng().toFixed(5) }));
+          const straight = lenM([a, b]);
+          res(path.length >= 2 && lenM(path) <= straight * 1.35 + 150 ? path : null);        // un rodeo largo = Google se fue por otra calle: no sirve
+        });
+      } catch (e) { res(null); }
+    });
+  }
+  async function resolveRoads() {
+    const c = roadCache(); let dirty = false; roadFail = 0;
+    for (const it of ITEMS) {
+      if (it.type !== 'line') continue;
+      const p = it.pts.map(a => resolved.get(a)); if (!p.every(Boolean)) continue;
+      const k = it.id + '|' + p.map(q => q.lat.toFixed(4) + ',' + q.lng.toFixed(4)).join('|');
+      if (c[k]) { roads.set(it.id, c[k]); continue; }
+      if (roadDenied) { roadFail++; continue; }
+      const path = await drive(p[0], p[1]);
+      if (path) { c[k] = path; roads.set(it.id, path); dirty = true; } else roadFail++;
+    }
+    if (dirty) { try { localStorage.setItem(ROAD_KEY, JSON.stringify(c)); } catch (e) { /* sin almacenamiento */ } }
+  }
   async function resolveAll() {
     if (resolved) return resolved;
     if (resolving) return resolving;
@@ -79,7 +108,7 @@
         catch (e) { failed.push(a.replace(DOR, '')); }
       }
       if (dirty) saveCache(c);
-      resolved = out; return out;
+      resolved = out; await resolveRoads(); return out;
     })();
     return resolving;
   }
@@ -93,7 +122,7 @@
       const pts = ptsOf(it); if (!pts) return;
       let sh, anchor;
       const text = `<div class="iw"><small>${esc(it.when)}</small><b>${esc(it.name)}</b><div style="margin-top:4px;max-width:260px">${esc(it.detail)}</div></div>`;
-      if (it.type === 'line' || it.type === 'path') { sh = new google.maps.Polyline({ path: pts, strokeColor: RED, strokeOpacity: 0.9, strokeWeight: it.type === 'path' ? 5 : 6, zIndex: it.type === 'path' ? 4 : 5 }); const mid = pts[Math.floor(pts.length / 2)]; anchor = it.type === 'path' ? mid : { lat: (pts[0].lat + pts[1].lat) / 2, lng: (pts[0].lng + pts[1].lng) / 2 }; }
+      if (it.type === 'line' || it.type === 'path') { const path = (it.type === 'line' && roads.get(it.id)) || pts; sh = new google.maps.Polyline({ path, strokeColor: RED, strokeOpacity: 0.9, strokeWeight: it.type === 'path' ? 5 : 6, zIndex: it.type === 'path' ? 4 : 5 }); anchor = path[Math.floor(path.length / 2)]; }
       else if (it.type === 'area') { sh = new google.maps.Polygon({ paths: pts, strokeColor: RED, strokeOpacity: 0.9, strokeWeight: 2, fillColor: RED, fillOpacity: 0.12, zIndex: 2 }); anchor = pts[0]; }
       else {
         const el = document.createElement('div'); el.className = 'g20pt'; el.textContent = it.tag || '•'; el.title = it.name;
@@ -125,7 +154,7 @@
     Object.keys(routes || {}).forEach(r => {
       (routes[r].plotted || []).forEach(p => {
         const why = [];
-        guards.forEach(it => { const t = touches(it, ptsOf(it), { lat: p.stop.lat, lng: p.stop.lng }); if (t) why.push(`${it.name} (${t})`); });
+        guards.forEach(it => { const t = touches(it, (it.type === 'line' && roads.get(it.id)) || ptsOf(it), { lat: p.stop.lat, lng: p.stop.lng }); if (t) why.push(`${it.name} (${t})`); });
         if (why.length) { if (!hits.has(r)) hits.set(r, new Set()); hits.get(r).add(p.key); rows.push({ r, name: p.stop.name, order: p.order, why }); }
       });
     });
@@ -142,6 +171,8 @@
         });
       }
     }
+    const lines = active.filter(i => i.type === 'line'), onRoad = lines.filter(i => roads.has(i.id)).length;
+    if (lines.length) h += onRoad === lines.length ? `<p class="small muted">Trazo pegado a las calles: ${onRoad} de ${lines.length} tramos.</p>` : `<p class="small warn">Trazo pegado a las calles: ${onRoad} de ${lines.length} tramos${roadDenied ? ' (Google rechazó la consulta de rutas: falta activar Directions API en la llave)' : ''}; los demás van en línea recta entre sus dos esquinas.</p>`;
     if (failed.length) h += `<p class="small warn">No pude ubicar: ${esc([...new Set(failed)].join('; '))}. Esos tramos no se dibujan.</p>`;
     h += `<details class="g20-n"><summary>Notas</summary><p class="muted small">${esc(NOTE)}</p></details>`;
     return { html: h, hits };
