@@ -20,7 +20,7 @@
     { id: 'insp', type: 'pt', name: 'Sitio de inspección (Doral Central Park)', detail: 'Los camiones comerciales que deban entrar a la zona se presentan aquí; los inspeccionan y los escoltan. La ciudad no publicó el horario.', from: '2026-12-11', to: '2026-12-16', when: '11 al 16 dic', pts: ['Doral Central Park, 3000 NW 87th Ave, Doral, FL'] },
     { id: 'venue', type: 'pt', name: 'Trump National Doral (cumbre)', detail: 'Sede de la cumbre, 14 y 15 dic.', from: '2026-12-14', to: '2026-12-15', when: '14 y 15 dic', pts: ['Trump National Doral Miami, 4400 NW 87th Ave, Doral, FL'] }
   ];
-  const NOTE = 'Trazado aproximado. El anillo exterior (Policía de Doral) no tiene límites publicados y no se dibuja. La Turnpike cierra el lunes 14 entre la SR 836 y Southern Blvd (70 mi), por bloques: hacia el norte ~3 a 7 PM y hacia el sur ~7 PM a 1 AM (algunas fuentes dicen 9 PM); no se dibuja.';
+  const NOTE = 'Trazado aproximado. El anillo exterior (Policía de Doral) no tiene límites publicados y no se dibuja. La Turnpike cierra el lunes 14 entre la SR 836 y Southern Blvd (70 mi), por bloques de 4 horas: hacia el norte ~3 a 7 PM y hacia el sur ~9 PM a 1 AM del martes 15 (según Miami-Dade y FDOT); no se dibuja.';
   const CACHE_KEY = 'bvG20geo_v1';
   const BOX = { s: 25.70, n: 25.95, w: -80.48, e: -80.20 };               // si Google devuelve algo fuera de aquí, no es Doral: se descarta
 
