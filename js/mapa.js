@@ -188,7 +188,7 @@
     if (!window.BV_G20 || !mapOk) { box.hidden = true; return; }
     let res; try { res = await BV_G20.render(date, on_, data); } catch (e) { res = { html: '', hits: new Map() }; if (on_) toast('No se pudo dibujar la capa G20: ' + (e.message || e), 'err'); }
     if (seq !== g20Seq) return;                                   // llegó otra actualización mientras tanto
-    box.hidden = !on_; if (on_) box.innerHTML = res.html;
+    box.hidden = !on_ || !res.html; if (on_) box.innerHTML = res.html;
     layers.forEach((L, r) => L.pins.forEach((pn, key) => pn.el.classList.toggle('g20pin', !!(on_ && res.hits.get(r) && res.hits.get(r).has(key)))));
   }
 

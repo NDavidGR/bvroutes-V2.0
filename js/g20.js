@@ -119,9 +119,9 @@
         if (why.length) { if (!hits.has(r)) hits.set(r, new Set()); hits.get(r).add(p.key); rows.push({ r, name: p.stop.name, order: p.order, why }); }
       });
     });
+    if (!active.some(i => i.type !== 'pt')) return { html: '', hits };       // ese día no hay cierres: no se ocupa espacio (los de otros días siguen en gris en el mapa)
     let h = `<div class="g20-h"><b>Cierres G20</b> · ${esc(date)}</div>`;
-    if (!active.some(i => i.type !== 'pt')) h += '<p class="muted small">Ese día no hay cierres G20 publicados (del 10 al 16 de dic). Se muestran en gris los de otros días.</p>';
-    else h += '<ul class="g20-l">' + active.filter(i => i.type !== 'pt').map(i => `<li><b>${esc(i.name)}</b> · ${esc(i.when)}</li>`).join('') + '</ul>';
+    h += '<ul class="g20-l">' + active.filter(i => i.type !== 'pt').map(i => `<li><b>${esc(i.name)}</b> · ${esc(i.when)}</li>`).join('') + '</ul>';
     if (active.some(i => i.type !== 'pt')) {
       if (!rows.length) h += '<p class="small">Ninguna parada del plan de ese día queda a menos de 350 m de un cierre ni dentro de la zona.</p>';
       else {
@@ -133,7 +133,7 @@
       }
     }
     if (failed.length) h += `<p class="small warn">No pude ubicar: ${esc([...new Set(failed)].join('; '))}. Esos tramos no se dibujan.</p>`;
-    h += `<p class="muted small">${esc(NOTE)}</p>`;
+    h += `<details class="g20-n"><summary>Notas</summary><p class="muted small">${esc(NOTE)}</p></details>`;
     return { html: h, hits };
   }
 

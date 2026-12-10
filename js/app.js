@@ -87,7 +87,7 @@
     BV.state.routes.forEach(r => { if (!visible.has(r.id)) return; routes[r.id] = { plotted: BV.data.membersOf(r.id).map(m => { const s = BV.state.stops.get(m.stop_id); return s && s.active !== false && s.lat != null ? { stop: s, order: m.position, key: s.id } : null; }).filter(Boolean) }; });
     let res; try { res = await BV_G20.render($('g20-date').value || g20Today(), on_, routes); } catch (e) { res = { html: '', hits: new Map() }; if (on_) BV.toast('No se pudo dibujar la capa G20: ' + (e.message || e), 'err'); }
     if (seq !== g20Seq) return;
-    box.hidden = !on_; if (on_) box.innerHTML = res.html;
+    box.hidden = !on_ || !res.html; if (on_) box.innerHTML = res.html;
     const ids = new Set(); res.hits.forEach(set => set.forEach(k => ids.add(k)));
     BV.map.flag(on_ ? ids : null);
   }
