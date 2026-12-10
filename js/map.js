@@ -137,6 +137,9 @@
       markers.forEach((m, id) => { if (!keep.has(id)) m.map = null; });
     },
 
+    // Resalta (anillo rojo, capa G20) los pines de estas paradas; ids: Set de stop.id
+    flag(ids) { markers.forEach((m, id) => { if (m.content) m.content.classList.toggle('g20pin', !!(ids && ids.has(id))); }); },
+
     select(id) {
       const prev = markers.get(selectedId);
       if (prev) { prev.gmpDraggable = false; prev.content.classList.remove('pin-sel'); }

@@ -77,11 +77,29 @@
     }).join('') + (total > shown.length ? `<li class="more">… ${total - shown.length} más. Afina la búsqueda.</li>` : '');
   }
 
+
+  // Capa "Cierres G20" (temporal): cierres del día elegido y paradas de los camiones visibles que quedan cerca (se resaltan en el mapa).
+  let g20Seq = 0;
+  async function g20() {
+    const box = $('g20box'), on_ = $('g20-t').checked, seq = ++g20Seq;
+    if (!window.BV_G20 || !BV.map.available() || !g20Ready) { box.hidden = true; return; }
+    const routes = {};
+    BV.state.routes.forEach(r => { if (!visible.has(r.id)) return; routes[r.id] = { plotted: BV.data.membersOf(r.id).map(m => { const s = BV.state.stops.get(m.stop_id); return s && s.active !== false && s.lat != null ? { stop: s, order: m.position, key: s.id } : null; }).filter(Boolean) }; });
+    let res; try { res = await BV_G20.render($('g20-date').value || g20Today(), on_, routes); } catch (e) { res = { html: '', hits: new Map() }; if (on_) BV.toast('No se pudo dibujar la capa G20: ' + (e.message || e), 'err'); }
+    if (seq !== g20Seq) return;
+    box.hidden = !on_; if (on_) box.innerHTML = res.html;
+    const ids = new Set(); res.hits.forEach(set => set.forEach(k => ids.add(k)));
+    BV.map.flag(on_ ? ids : null);
+  }
+  let g20Ready = false;
+  const g20Today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+
   function refresh() {
     const { items, numbered } = visibleItems();
     renderRoutes(); renderList(items, numbered);
     const shown = pickCtx ? items : items.filter(i => !hidden.has(i.stop.id));
     BV.map.render(shown);
+    g20();
     const single = !pickCtx && numbered && visible.size === 1;
     BV.map.setLine(single && lineOn ? shown.filter(i => i.position != null).sort((a, b) => a.position - b.position) : null,
       single ? (C.ROUTE_COLORS[[...visible][0]] || '#555') : null);
@@ -277,12 +295,16 @@
     const saved = ls.get('bv_visible', null);
     visible = new Set(saved ? saved.filter(r => BV.data.route(r)) : BV.state.routes.map(r => r.id));
     lineOn = !!ls.get('bv_line', false); $('v-line').checked = lineOn;
+    $('g20-date').value = g20Today(); $('g20-t').checked = ls.get('bvRutasG20', 1) !== 0;
+    $('g20-t').addEventListener('change', () => { ls.set('bvRutasG20', $('g20-t').checked ? 1 : 0); g20(); });
+    $('g20-date').addEventListener('change', g20);
     wire(); enableDrag(); BV.history.wire();
     mapKey = ls.get('bvMapsApiKey', null);
     if (mapKey) {
       try { await BV.map.init(mapKey, $('map')); $('nomap').hidden = true; }
       catch (e) { BV.toast('El mapa no cargó: ' + e.message, 'err'); $('nomap').hidden = false; }
     } else { $('nomap').hidden = false; }
+    if (BV.map.available() && window.BV_G20) { BV_G20.attach({ map: BV.map.gmap(), geocode: a => BV.map.geocode(a, mapKey), label: r => r === '9' ? '2WPB' : 'R' + r }); g20Ready = true; }
     refresh();
     if (BV.map.available() && visible.size) BV.map.fit(visibleItems().items);
   }

@@ -6,6 +6,7 @@
 <title>BV Rutas 2.0</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231b1c1e'/%3E%3Ctext x='16' y='22' font-size='16' text-anchor='middle' fill='%23FFC107' font-family='sans-serif' font-weight='700'%3EBV%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/styles.css?v=12">
+<link rel="stylesheet" href="css/g20.css?v=1">
 </head>
 <body>
 
@@ -27,6 +28,8 @@
     <div class="spacer"></div>
     <label class="chk"><input type="checkbox" id="inactive"> Ver inactivas</label>
     <label class="chk"><input type="checkbox" id="nopin"> Sin pin</label>
+    <label class="chk" title="Cierres de calles y zona de seguridad de la cumbre G20 en Doral (10 al 16 dic 2026)"><input type="checkbox" id="g20-t" checked> Cierres G20</label>
+    <input type="date" id="g20-date" class="g20date" aria-label="Día de los cierres G20" title="Día para el que se muestran los cierres">
     <button id="btn-new" class="btn">+ Nueva parada</button>
     <a href="plan.html" class="btn-ghost lnkbtn">Plan del día</a>
     <a href="reordenar.html" id="lnk-reo" class="btn-ghost lnkbtn" title="Reordenar una ruta sobre el mapa">Reordenar</a>
@@ -52,6 +55,7 @@
 
   <main id="mapwrap">
     <div id="map"></div>
+    <div id="g20box" class="g20box" hidden></div>
     <div id="nomap" class="nomap" hidden>
       <form id="mapkey-form">
         <h2>Llave de Google Maps</h2>
@@ -106,9 +110,10 @@
 <script src="js/config.js?v=12"></script>
 <script src="js/auth.js?v=12"></script>
 <script src="js/data.js?v=12"></script>
-<script src="js/map.js?v=12"></script>
+<script src="js/map.js?v=13"></script>
+<script src="js/g20.js?v=1"></script>
 <script src="js/panel.js?v=12"></script>
 <script src="js/history.js?v=12"></script>
-<script src="js/app.js?v=12"></script>
+<script src="js/app.js?v=13"></script>
 </body>
 </html>
