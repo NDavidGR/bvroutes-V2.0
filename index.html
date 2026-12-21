@@ -1,53 +1,53 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BV Rutas 2.0</title>
+<title>BV Routes 2.0</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231b1c1e'/%3E%3Ctext x='16' y='22' font-size='16' text-anchor='middle' fill='%23FFC107' font-family='sans-serif' font-weight='700'%3EBV%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/styles.css?v=12">
+<link rel="stylesheet" href="css/styles.css?v=13">
 <link rel="stylesheet" href="css/g20.css?v=1">
 </head>
 <body>
 
 <section id="login" class="login">
   <form id="login-form" autocomplete="on">
-    <h1><span>BV</span> Rutas 2.0</h1>
-    <label>Correo<input id="email" type="email" autocomplete="username" required></label>
-    <label>Contraseña<input id="password" type="password" autocomplete="current-password" required></label>
-    <button class="btn" type="submit">Entrar</button>
+    <h1><span>BV</span> Routes 2.0</h1>
+    <label>Email<input id="email" type="email" autocomplete="username" required></label>
+    <label>Password<input id="password" type="password" autocomplete="current-password" required></label>
+    <button class="btn" type="submit">Sign in</button>
     <p id="login-err" class="err" role="alert"></p>
   </form>
 </section>
 
 <div id="app" hidden>
   <header class="top">
-    <button id="btn-menu" class="icon only-mobile" aria-label="Rutas y lista">☰</button>
-    <h1><span>BV</span> Rutas 2.0</h1>
+    <button id="btn-menu" class="icon only-mobile" aria-label="Routes and list">☰</button>
+    <h1><span>BV</span> Routes 2.0</h1>
     <span id="summary" class="muted"></span>
     <div class="spacer"></div>
-    <label class="chk"><input type="checkbox" id="inactive"> Ver inactivas</label>
-    <label class="chk"><input type="checkbox" id="nopin"> Sin pin</label>
-    <label class="chk" title="Cierres de calles y zona de seguridad de la cumbre G20 en Doral (10 al 16 dic 2026)"><input type="checkbox" id="g20-t" checked> Cierres G20</label>
-    <input type="date" id="g20-date" class="g20date" aria-label="Día de los cierres G20" title="Día para el que se muestran los cierres">
-    <button id="btn-new" class="btn">+ Nueva parada</button>
-    <a href="plan.html" class="btn-ghost lnkbtn">Plan del día</a>
-    <a href="reordenar.html" id="lnk-reo" class="btn-ghost lnkbtn" title="Reordenar una ruta sobre el mapa">Reordenar</a>
-    <button id="btn-hist" class="btn-ghost">Historial</button>
-    <button id="btn-exp" class="btn-ghost">Exportar</button>
-    <button id="btn-out" class="btn-ghost">Salir</button>
+    <label class="chk"><input type="checkbox" id="inactive"> Show inactive</label>
+    <label class="chk"><input type="checkbox" id="nopin"> No pin</label>
+    <label class="chk" title="Street closures and security zone for the G20 summit in Doral (Dec 10–16, 2026)"><input type="checkbox" id="g20-t" checked> G20 closures</label>
+    <input type="date" id="g20-date" class="g20date" aria-label="G20 closures day" title="Day to show closures for">
+    <button id="btn-new" class="btn">+ New stop</button>
+    <a href="plan.html" class="btn-ghost lnkbtn">Daily plan</a>
+    <a href="reordenar.html" id="lnk-reo" class="btn-ghost lnkbtn" title="Reorder a route on the map">Reorder</a>
+    <button id="btn-hist" class="btn-ghost">History</button>
+    <button id="btn-exp" class="btn-ghost">Export</button>
+    <button id="btn-out" class="btn-ghost">Sign out</button>
   </header>
 
   <aside id="side">
     <div class="side-head">
-      <div class="side-title">Camiones <span><button id="r-all" class="lnk">todos</button> · <button id="r-none" class="lnk">ninguno</button></span></div>
+      <div class="side-title">Trucks <span><button id="r-all" class="lnk">all</button> · <button id="r-none" class="lnk">none</button></span></div>
       <div id="routes" class="routes"></div>
-      <input id="search" type="search" placeholder="Buscar parada…" autocomplete="off">
+      <input id="search" type="search" placeholder="Search stop…" autocomplete="off">
       <div id="count" class="muted small"></div>
       <div class="vis-bar">
-        <button id="v-hide" class="lnk" title="Apaga todas las paradas del mapa; las vas prendiendo con el ojo">Ocultar todas</button>
-        <button id="v-show" class="lnk">Mostrar todas</button>
-        <label class="chk" title="Une con una línea las paradas visibles en orden (solo con un camión con orden)"><input type="checkbox" id="v-line"> Línea</label>
+        <button id="v-hide" class="lnk" title="Turns off all stops on the map; turn them back on with the eye icon">Hide all</button>
+        <button id="v-show" class="lnk">Show all</button>
+        <label class="chk" title="Joins the visible stops in order with a line (only for a truck that has an order)"><input type="checkbox" id="v-line"> Line</label>
       </div>
     </div>
     <ul id="list"></ul>
@@ -58,48 +58,48 @@
     <div id="g20box" class="g20box" hidden></div>
     <div id="nomap" class="nomap" hidden>
       <form id="mapkey-form">
-        <h2>Llave de Google Maps</h2>
-        <p>Pégala una vez; se guarda solo en este navegador. Sin ella puedes usar la lista y el panel de edición.</p>
+        <h2>Google Maps key</h2>
+        <p>Paste it once; it is saved only in this browser. Without it you can still use the list and the edit panel.</p>
         <input id="mapkey" placeholder="AIza…" autocomplete="off">
-        <div class="row"><button class="btn" type="submit">Guardar y cargar mapa</button><button class="btn-ghost" type="button" id="mapkey-skip">Seguir sin mapa</button></div>
+        <div class="row"><button class="btn" type="submit">Save and load map</button><button class="btn-ghost" type="button" id="mapkey-skip">Continue without map</button></div>
       </form>
     </div>
     <div id="empty" class="nomap" hidden>
-      <div class="box"><h2>Sin permisos</h2><p>Iniciaste sesión, pero tu usuario todavía no está autorizado como editor. En el SQL Editor de Supabase corre:</p>
-      <code>insert into editors select id from auth.users where email = 'TU_CORREO';</code></div>
+      <div class="box"><h2>No access</h2><p>You signed in, but your user is not authorized as an editor yet. In the Supabase SQL Editor, run:</p>
+      <code>insert into editors select id from auth.users where email = 'YOUR_EMAIL';</code></div>
     </div>
   </main>
 
   <aside id="drawer" hidden>
-    <div class="drawer-head"><h2 id="drawer-title"></h2><span id="save-status" class="muted small"></span><button id="drawer-close" class="icon" aria-label="Cerrar">✕</button></div>
+    <div class="drawer-head"><h2 id="drawer-title"></h2><span id="save-status" class="muted small"></span><button id="drawer-close" class="icon" aria-label="Close">✕</button></div>
     <div id="drawer-body"></div>
   </aside>
 </div>
 
 <dialog id="dlg-new">
   <form id="form-new" method="dialog">
-    <h2>Nueva parada</h2>
-    <label class="fld"><span>Nombre</span><input id="new-name" required></label>
-    <div class="fld"><span>Dirección</span><div class="row nw"><input id="new-addr" placeholder="Calle, número, ciudad" autocomplete="off"><button type="button" id="new-find" class="btn-ghost">Buscar</button></div></div>
-    <label class="fld"><span>Coordenadas</span><input id="new-coords" placeholder="25.92616, -80.15595  (o enlace de Google Maps)" autocomplete="off"></label>
-    <div class="fld"><span>Rutas</span><div id="new-routes" class="rchips"></div></div>
-    <p id="new-hint" class="muted small">Sin dirección ni coordenadas, se crea en el centro del mapa y arrastras el pin a su lugar.</p>
-    <div class="row"><button class="btn" type="submit">Crear</button><button class="btn-ghost" type="button" id="new-cancel">Cancelar</button></div>
+    <h2>New stop</h2>
+    <label class="fld"><span>Name</span><input id="new-name" required></label>
+    <div class="fld"><span>Address</span><div class="row nw"><input id="new-addr" placeholder="Street, number, city" autocomplete="off"><button type="button" id="new-find" class="btn-ghost">Search</button></div></div>
+    <label class="fld"><span>Coordinates</span><input id="new-coords" placeholder="25.92616, -80.15595  (or Google Maps link)" autocomplete="off"></label>
+    <div class="fld"><span>Routes</span><div id="new-routes" class="rchips"></div></div>
+    <p id="new-hint" class="muted small">With no address or coordinates, it is created at the center of the map and you drag the pin into place.</p>
+    <div class="row"><button class="btn" type="submit">Create</button><button class="btn-ghost" type="button" id="new-cancel">Cancel</button></div>
   </form>
 </dialog>
 
 <dialog id="dlg-exp">
-  <h2>Exportar</h2>
-  <p class="muted small">Paradas con sus rutas, posiciones y coordenadas.</p>
-  <div class="row"><button class="btn" id="exp-csv">CSV (Excel)</button><button class="btn" id="exp-json">JSON (respaldo)</button><button class="btn-ghost" id="exp-close">Cerrar</button></div>
+  <h2>Export</h2>
+  <p class="muted small">Stops with their routes, positions and coordinates.</p>
+  <div class="row"><button class="btn" id="exp-csv">CSV (Excel)</button><button class="btn" id="exp-json">JSON (backup)</button><button class="btn-ghost" id="exp-close">Close</button></div>
 </dialog>
 
 <dialog id="dlg-hist" class="wide">
   <div class="hist-head">
-    <h2>Historial de cambios</h2>
-    <input id="hist-q" type="search" placeholder="Buscar parada…" autocomplete="off">
-    <select id="hist-type"><option value="">Todos los tipos</option><option value="edit">Ediciones</option><option value="move">Movimientos</option><option value="add">Agregadas a ruta</option><option value="remove">Quitadas de ruta</option><option value="reorder">Reordenadas</option><option value="set_order">Orden guardado</option><option value="deactivate">Desactivadas</option><option value="reactivate">Reactivadas</option></select>
-    <button id="hist-close" class="icon" aria-label="Cerrar">✕</button>
+    <h2>Change history</h2>
+    <input id="hist-q" type="search" placeholder="Search stop…" autocomplete="off">
+    <select id="hist-type"><option value="">All types</option><option value="edit">Edits</option><option value="move">Moves</option><option value="add">Added to route</option><option value="remove">Removed from route</option><option value="reorder">Reordered</option><option value="set_order">Order saved</option><option value="deactivate">Deactivated</option><option value="reactivate">Reactivated</option></select>
+    <button id="hist-close" class="icon" aria-label="Close">✕</button>
   </div>
   <div id="hist-body" class="hist-body"></div>
 </dialog>
@@ -108,8 +108,8 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
 <script src="js/config.js?v=12"></script>
-<script src="js/auth.js?v=12"></script>
-<script src="js/data.js?v=12"></script>
+<script src="js/auth.js?v=13"></script>
+<script src="js/data.js?v=14"></script>
 <script src="js/map.js?v=13"></script>
 <script src="js/g20.js?v=10"></script>
 <script src="js/panel.js?v=12"></script>

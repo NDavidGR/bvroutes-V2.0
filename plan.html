@@ -1,27 +1,27 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BV Plan del día</title>
+<title>BV Daily plan</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231b1c1e'/%3E%3Ctext x='16' y='22' font-size='16' text-anchor='middle' fill='%23FFC107' font-family='sans-serif' font-weight='700'%3EBV%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/styles.css?v=12">
+<link rel="stylesheet" href="css/styles.css?v=13">
 <link rel="stylesheet" href="css/plan.css?v=12">
 </head>
 <body class="planpage">
 
 <div id="pp" hidden>
   <header class="top">
-    <button id="pp-menu" class="icon only-mobile" aria-label="Rutas">☰</button>
-    <a href="index.html" class="btn-ghost lnkbtn">← Rutas</a>
-    <h1><span>BV</span> Plan del día</h1>
-    <input type="date" id="pp-date" aria-label="Fecha del plan">
+    <button id="pp-menu" class="icon only-mobile" aria-label="Routes">☰</button>
+    <a href="index.html" class="btn-ghost lnkbtn">← Routes</a>
+    <h1><span>BV</span> Daily plan</h1>
+    <input type="date" id="pp-date" aria-label="Plan date">
     <div class="spacer"></div>
     <span id="pp-status" class="muted small"></span>
   </header>
 
   <aside id="pp-side">
-    <div class="side-title">Camiones</div>
+    <div class="side-title">Trucks</div>
     <div id="pp-routes"></div>
   </aside>
 
@@ -30,39 +30,39 @@
       <div class="pp-title" id="pp-title"></div>
       <span class="spacer"></span>
       <span id="pp-pill" class="pill"></span>
-      <button id="pp-map" class="btn-ghost">↗ Ver mapa</button>
-      <button id="pp-all" class="btn-ghost">◈ Todas las rutas ↗</button>
-      <a id="pp-board" class="btn-ghost lnkbtn" href="tablero.html" target="_blank" rel="noopener" title="Tablero del día: una columna por ruta, arrastra paradas entre rutas">▦ Tablero ↗</a>
-      <button id="pp-day-clear" class="btn-ghost">Limpiar día</button>
+      <button id="pp-map" class="btn-ghost">↗ View map</button>
+      <button id="pp-all" class="btn-ghost">◈ All routes ↗</button>
+      <a id="pp-board" class="btn-ghost lnkbtn" href="tablero.html" target="_blank" rel="noopener" title="Day board: one column per route, drag stops between routes">▦ Board ↗</a>
+      <button id="pp-day-clear" class="btn-ghost">Clear day</button>
       <button id="pp-go" class="btn">ORGANIZE</button>
     </div>
     <div class="pp-work">
       <section class="pp-panel">
-        <div class="pp-ph"><span>Input</span><button id="pp-clear" class="lnk">Limpiar</button></div>
-        <div class="pp-inwrap"><textarea id="pp-input" placeholder="Pega o escribe las paradas del día, una por línea… (al escribir 2 letras sugiere)" spellcheck="false"></textarea><div id="pp-ac" class="ac" hidden></div></div>
+        <div class="pp-ph"><span>Input</span><button id="pp-clear" class="lnk">Clear</button></div>
+        <div class="pp-inwrap"><textarea id="pp-input" placeholder="Paste or type the day’s stops, one per line… (suggests after 2 letters)" spellcheck="false"></textarea><div id="pp-ac" class="ac" hidden></div></div>
       </section>
       <section class="pp-panel">
-        <div class="pp-ph"><span>Output</span><button id="pp-copy" class="lnk">Copiar</button></div>
+        <div class="pp-ph"><span>Output</span><button id="pp-copy" class="lnk">Copy</button></div>
         <ol id="pp-out"></ol>
-        <div id="pp-empty" class="pp-empty">Pega las paradas y pulsa ORGANIZE.</div>
+        <div id="pp-empty" class="pp-empty">Paste the stops and press ORGANIZE.</div>
       </section>
     </div>
   </main>
 </div>
 
 <dialog id="dlg-map" class="mapdlg">
-  <div class="mapdlg-head"><h2 id="pm-title"></h2><label class="chk"><input type="checkbox" id="pm-line" checked> Línea</label><span class="spacer"></span><button id="pm-close" class="icon" aria-label="Cerrar">✕</button></div>
+  <div class="mapdlg-head"><h2 id="pm-title"></h2><label class="chk"><input type="checkbox" id="pm-line" checked> Line</label><span class="spacer"></span><button id="pm-close" class="icon" aria-label="Close">✕</button></div>
   <div class="pmwrap"><div id="pmap"></div><div id="pm-msg" class="pm-msg" hidden></div></div>
 </dialog>
 
 <dialog id="dlg-new">
   <form id="form-new" method="dialog">
-    <h2>Crear parada</h2>
-    <label class="fld"><span>Nombre</span><input id="nw-name" required></label>
-    <div class="fld"><span>Dirección</span><div class="row nw"><input id="nw-addr" placeholder="Calle, número, ciudad" autocomplete="off"><button type="button" id="nw-find" class="btn-ghost">Buscar</button></div></div>
-    <label class="fld"><span>Coordenadas</span><input id="nw-coords" placeholder="25.92616, -80.15595  (o pega un enlace de Google Maps)" autocomplete="off"></label>
+    <h2>Create stop</h2>
+    <label class="fld"><span>Name</span><input id="nw-name" required></label>
+    <div class="fld"><span>Address</span><div class="row nw"><input id="nw-addr" placeholder="Street, number, city" autocomplete="off"><button type="button" id="nw-find" class="btn-ghost">Search</button></div></div>
+    <label class="fld"><span>Coordinates</span><input id="nw-coords" placeholder="25.92616, -80.15595  (or paste a Google Maps link)" autocomplete="off"></label>
     <p id="nw-hint" class="muted small"></p>
-    <div class="row"><button class="btn" type="submit">Crear y agregar a la ruta</button><button class="btn-ghost" type="button" id="nw-cancel">Cancelar</button></div>
+    <div class="row"><button class="btn" type="submit">Create and add to route</button><button class="btn-ghost" type="button" id="nw-cancel">Cancel</button></div>
   </form>
 </dialog>
 
@@ -70,8 +70,8 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
 <script src="js/config.js?v=12"></script>
-<script src="js/auth.js?v=12"></script>
-<script src="js/data.js?v=12"></script>
+<script src="js/auth.js?v=13"></script>
+<script src="js/data.js?v=14"></script>
 <script src="js/map.js?v=12"></script>
 <script src="js/planpage.js?v=15"></script>
 </body>

@@ -51,19 +51,19 @@
   // Panel derecho: paradas de las rutas prendidas en el orden del día. Tocar una la selecciona (se resalta su pin); se cambia el orden arrastrándola desde el asa ⠿.
   function missing() {
     const act = BV.state.routes.map(r => r.id).filter(r => on.has(r));
-    if (!act.length) { $('mp-miss-sub').textContent = '—'; $('mp-miss').innerHTML = '<p class="muted small">Prende una o más rutas para ver y cambiar su orden.</p>'; return; }
+    if (!act.length) { $('mp-miss-sub').textContent = '—'; $('mp-miss').innerHTML = '<p class="muted small">Turn on one or more routes to see and change their order.</p>'; return; }
     let nMiss = 0, h = '';
     act.forEach(r => {
       const d = data[r]; if (!d || !d.items.length) return; nMiss += d.missing.length;
-      h += `<div class="mp-mg" style="--c:${col(r)}"><span>${label(r)} · ${d.items.length} paradas${d.missing.length ? ' · ' + d.missing.length + ' sin ubicar' : ''}</span><button type="button" class="lnk mp-cp" data-r="${esc(r)}" title="Copia el orden de ${label(r)} para pegarlo en su hoja del Excel">Copiar</button></div>` + d.items.map(it => {
+      h += `<div class="mp-mg" style="--c:${col(r)}"><span>${label(r)} · ${d.items.length} stop${d.items.length !== 1 ? 's' : ''}${d.missing.length ? ' · ' + d.missing.length + ' unlocated' : ''}</span><button type="button" class="lnk mp-cp" data-r="${esc(r)}" title="Copy the order of ${label(r)} to paste into its Excel sheet">Copy</button></div>` + d.items.map(it => {
         const isSel = sel && sel.r === r && sel.key === it.key;
         return `<div class="mp-it${isSel ? ' sel' : ''}${it.loc ? '' : ' noloc'}" data-r="${esc(r)}" data-key="${esc(it.key)}" style="--c:${col(r)}">
-          <b class="grip" title="Arrastra para cambiar el orden">⠿</b><span class="mp-n">${it.order}</span><span class="mp-nm">${esc(it.name)}${it.tail ? ' <small>/ ' + esc(it.tail) + '</small>' : ''}</span>${it.loc ? '' : '<span class="mp-nl">sin ubicar</span>'}
+          <b class="grip" title="Drag to change the order">⠿</b><span class="mp-n">${it.order}</span><span class="mp-nm">${esc(it.name)}${it.tail ? ' <small>/ ' + esc(it.tail) + '</small>' : ''}</span>${it.loc ? '' : '<span class="mp-nl">unlocated</span>'}
         </div>`;
       }).join('');
     });
-    $('mp-miss-sub').textContent = nMiss ? `${nMiss} parada${nMiss !== 1 ? 's' : ''} sin ubicar (marcadas en la lista)` : 'Todas ubicadas';
-    $('mp-miss').innerHTML = h || '<p class="muted small">Las rutas prendidas no tienen paradas este día.</p>';
+    $('mp-miss-sub').textContent = nMiss ? `${nMiss} stop${nMiss !== 1 ? 's' : ''} unlocated (marked in the list)` : 'All located';
+    $('mp-miss').innerHTML = h || '<p class="muted small">The routes that are on have no stops this day.</p>';
   }
 
   // ---- selección (lista <-> mapa) y mover
@@ -73,7 +73,7 @@
     if (!map || !info) return;
     const pn = pinOf(r, key), it = (data[r] ? data[r].items : []).find(x => x.key === key);
     if (!pn || !it) { info.close(); return; }
-    info.setContent(`<div class="iw"><small>Ruta ${esc(r)} · parada #${it.order}</small><b>${esc(it.name)}${it.tail ? ' / ' + esc(it.tail) : ''}</b></div>`);
+    info.setContent(`<div class="iw"><small>Route ${esc(r)} · stop #${it.order}</small><b>${esc(it.name)}${it.tail ? ' / ' + esc(it.tail) : ''}</b></div>`);
     info.open({ map, anchor: pn.m });
     if (pan) map.panTo(pn.m.position);
   }
@@ -97,7 +97,7 @@
     data = build(rowsNow); sig = JSON.stringify(rowsNow.map(x => [x.route_id, x.lines]));
     sel = { r, key }; refreshAll(false); scrollToSel(); showInfo(r, key, false);
     pending++;
-    saveQ.set(r, (saveQ.get(r) || Promise.resolve()).then(() => persistMove(r, key, to)).catch(e => { toast('No se guardó el cambio: ' + (e.message || e), 'err'); needSync = true; }).then(() => { pending--; if (!pending && needSync) { needSync = false; fetchPlans(false); } }));
+    saveQ.set(r, (saveQ.get(r) || Promise.resolve()).then(() => persistMove(r, key, to)).catch(e => { toast('The change was not saved: ' + (e.message || e), 'err'); needSync = true; }).then(() => { pending--; if (!pending && needSync) { needSync = false; fetchPlans(false); } }));
   }
   // Arrastrar para reordenar (como en el Plan): solo desde el asa ⠿, solo dentro de la misma ruta.
   function enableDrag() {
@@ -138,9 +138,9 @@
   async function persistMove(r, key, to) {
     const { data: cur, error } = await BV.sb.from('day_plans').select('*').eq('plan_date', date).eq('route_id', r).maybeSingle();
     if (error) throw error;
-    if (!cur) throw new Error('el plan de esa ruta ya no existe');
+    if (!cur) throw new Error('that route’s plan no longer exists');
     const lines = cur.lines || [], from = lines.findIndex(l => keyOf(l) === key);
-    if (from < 0) { needSync = true; throw new Error('esa parada ya no está en el plan de la ruta'); }
+    if (from < 0) { needSync = true; throw new Error('that stop is no longer in the route’s plan'); }
     const dest = Math.max(0, Math.min(lines.length - 1, to));
     if (from === dest) return;
     await BV.data.savePlan({ plan_date: cur.plan_date, route_id: cur.route_id, input_text: cur.input_text, lines: moveArr(lines, from, dest), route_snapshot: cur.route_snapshot, organized_at: cur.organized_at });
@@ -186,7 +186,7 @@
   async function g20() {
     const box = $('mp-g20'), on_ = $('mp-g20t').checked, seq = ++g20Seq;
     if (!window.BV_G20 || !mapOk) { box.hidden = true; return; }
-    let res; try { res = await BV_G20.render(date, on_, data); } catch (e) { res = { html: '', hits: new Map() }; if (on_) toast('No se pudo dibujar la capa G20: ' + (e.message || e), 'err'); }
+    let res; try { res = await BV_G20.render(date, on_, data); } catch (e) { res = { html: '', hits: new Map() }; if (on_) toast('Could not draw the G20 layer: ' + (e.message || e), 'err'); }
     if (seq !== g20Seq) return;                                   // llegó otra actualización mientras tanto
     box.hidden = !on_ || !res.html; if (on_) box.innerHTML = res.html;
     layers.forEach((L, r) => L.pins.forEach((pn, key) => pn.el.classList.toggle('g20pin', !!(on_ && res.hits.get(r) && res.hits.get(r).has(key)))));
@@ -202,9 +202,9 @@
       const changed = s !== sig; sig = s;
       data = build(rows);
       if (sel && !(data[sel.r] && data[sel.r].items.some(x => x.key === sel.key))) sel = null;
-      $('mp-upd').textContent = 'Actualizado ' + new Date().toLocaleTimeString('es-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+      $('mp-upd').textContent = 'Updated ' + new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' });
       if (changed || !quiet) refreshAll(false);
-    } catch (e) { $('mp-upd').textContent = 'Sin conexión'; if (!quiet) toast('No se cargaron los planes: ' + (e.message || e), 'err'); }
+    } catch (e) { $('mp-upd').textContent = 'Offline'; if (!quiet) toast('Could not load the plans: ' + (e.message || e), 'err'); }
   }
 
   async function fullReload() { try { await BV.data.load(); await fetchPlans(false); } catch (e) { /* se reintenta */ } }
@@ -225,8 +225,8 @@
   }
   async function share() {
     const snap = snapshot();
-    if (!snap.routes.length) { toast('Ese día no tiene rutas organizadas para compartir', 'err'); return; }
-    if (!snap.mapsKey) { toast('Falta la llave de Google Maps en este navegador: ábrela primero en la app de Rutas', 'err'); return; }
+    if (!snap.routes.length) { toast('That day has no organized routes to share', 'err'); return; }
+    if (!snap.mapsKey) { toast('Google Maps key missing in this browser: open the Routes app first', 'err'); return; }
     const b = $('mp-share'); b.disabled = true;
     try {
       await BV.sb.from('shared_days').delete().lt('expires_at', new Date().toISOString());   // limpia las vencidas
@@ -234,9 +234,9 @@
       if (error) throw error;
       const url = new URL('borrador.html?c=' + row.id, location.href).href;
       $('sh-link').value = url;
-      $('sh-info').textContent = `Copia del ${date} con ${snap.routes.length} ruta${snap.routes.length !== 1 ? 's' : ''}. Vence el ` + new Date(row.expires_at).toLocaleString('es-US', { dateStyle: 'medium', timeStyle: 'short' }) + '. Lo que Kevin mueva no cambia tus rutas.';
+      $('sh-info').textContent = `Copy of ${date} with ${snap.routes.length} route${snap.routes.length !== 1 ? 's' : ''}. Expires ` + new Date(row.expires_at).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) + '. What Kevin moves does not change your routes.';
       $('dlg-share').showModal(); $('sh-link').select();
-    } catch (e) { toast('No se creó el enlace: ' + (e.message || e), 'err'); }
+    } catch (e) { toast('The link was not created: ' + (e.message || e), 'err'); }
     finally { b.disabled = false; }
   }
 
@@ -260,10 +260,10 @@
     const linesOf = r => ((rowsNow.find(x => x.route_id === r) || {}).lines || []);
     async function copyRoutes(ids, what) {
       const act = ids.filter(r => linesOf(r).length);
-      if (!act.length) { toast('No hay paradas para copiar', 'err'); return; }
+      if (!act.length) { toast('No stops to copy', 'err'); return; }
       const text = act.length === 1 ? BV.fmt.column(linesOf(act[0])) : BV.fmt.grid(act.map(linesOf));
       const ok = await BV.fmt.copy(text);
-      toast(ok ? `Copiado: ${what || act.map(label).join(', ')}` : 'No se pudo copiar', ok ? '' : 'err');
+      toast(ok ? `Copied: ${what || act.map(label).join(', ')}` : 'Could not copy', ok ? '' : 'err');
     }
     $('mp-board').addEventListener('click', () => { $('mp-board').href = 'tablero.html?date=' + date; });
     $('mp-copy').onclick = () => copyRoutes(BV.state.routes.map(r => r.id).filter(r => on.has(r)));
@@ -280,26 +280,26 @@
     $('sh-close').onclick = () => $('dlg-share').close();
     $('sh-copy').onclick = async () => {
       const t = $('sh-link').value;
-      try { await navigator.clipboard.writeText(t); toast('Enlace copiado'); }
-      catch (e) { $('sh-link').select(); document.execCommand('copy'); toast('Enlace copiado'); }
+      try { await navigator.clipboard.writeText(t); toast('Link copied'); }
+      catch (e) { $('sh-link').select(); document.execCommand('copy'); toast('Link copied'); }
     };
     document.addEventListener('visibilitychange', () => { if (!document.hidden) fullReload(); });
     setInterval(() => { if (document.hidden || pending) return; fullTick++; fullTick % 6 === 0 ? fullReload() : fetchPlans(true); }, 10000);
   }
 
   async function start() {
-    if (!(await BV.auth.session())) { location.href = 'index.html'; return; }
-    try { await BV.data.load(); } catch (e) { toast('No cargaron los datos: ' + (e.message || e), 'err'); return; }
+    if (!(await BV.auth.session())) { BV.auth.toLogin(); return; }
+    try { await BV.data.load(); } catch (e) { toast('Could not load the data: ' + (e.message || e), 'err'); return; }
     $('mp').hidden = false; wire();
     await fetchPlans(false);
     BV.state.routes.forEach(r => { if (data[r.id] && data[r.id].total) on.add(r.id); });   // arranca con lo organizado prendido
     const key = ls.get('bvMapsApiKey', null), msg = $('mp-msg');
-    if (!key) { msg.hidden = false; msg.textContent = 'Falta la llave de Google Maps. Ábrela primero en la app de Rutas (te la pide ahí) y vuelve aquí.'; refreshAll(false); return; }
+    if (!key) { msg.hidden = false; msg.textContent = 'Google Maps key missing. Open the Routes app first (it asks for it there) and come back here.'; refreshAll(false); return; }
     try {
       await BV.map.init(key, $('mp-map')); map = BV.map.gmap(); info = new google.maps.InfoWindow(); mapOk = true;
       if (window.BV_G20) BV_G20.attach({ map, geocode: a => BV.map.geocode(a, key), label });
       refreshAll(true);
-    } catch (e) { msg.hidden = false; msg.textContent = 'El mapa no cargó: ' + (e.message || e); }
+    } catch (e) { msg.hidden = false; msg.textContent = 'The map did not load: ' + (e.message || e); }
   }
   document.addEventListener('DOMContentLoaded', start);
 })();

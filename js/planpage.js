@@ -82,7 +82,7 @@
     const p = cur();
     p.input = $('pp-input').value;
     const rawLines = p.input.split('\n').map(x => x.trim()).filter(Boolean);
-    if (!rawLines.length) { toast('No hay paradas pegadas', 'err'); return; }
+    if (!rawLines.length) { toast('No stops pasted', 'err'); return; }
     const idx = buildIndex(), seen = new Set(), lines = []; let dup = 0;
     p.sug = new Map();
     rawLines.forEach(raw => {
@@ -114,8 +114,8 @@
     p.snapshot = BV.data.membersOf(route).map(m => ({ stop_id: m.stop_id, position: m.position }));
     render(); save(route);
     toast(added || removed
-      ? `Orden del día conservado · ${added} nueva${added === 1 ? '' : 's'} ubicada${added === 1 ? '' : 's'}` + (removed ? ` · ${removed} quitada${removed === 1 ? '' : 's'}` : '') + (dup ? ` · ${dup} repetidas omitidas` : '')
-      : `Organizadas ${final.length} paradas` + (dup ? ` · ${dup} repetidas omitidas` : ''));
+      ? `Day order kept · ${added} new located` + (removed ? ` · ${removed} removed` : '') + (dup ? ` · ${dup} duplicates skipped` : '')
+      : `Organized ${final.length} stops` + (dup ? ` · ${dup} duplicates skipped` : ''));
   }
 
   const milesBetween = (a, b) => {
@@ -182,23 +182,23 @@
   }
 
   /* ---------- pantalla ---------- */
-  const rname = id => id === '9' ? 'Ruta 9 · West Palm' : 'Ruta ' + id;
+  const rname = id => id === '9' ? 'Route 9 · West Palm' : 'Route ' + id;
   function renderSide() {
     $('pp-routes').innerHTML = BV.state.routes.map(r => {
       const p = plans.get(r.id), n = p ? (p.lines.length || p.input.split('\n').filter(x => x.trim()).length) : 0;
-      return `<button class="pp-r${r.id === route ? ' on' : ''}" data-r="${r.id}" style="--c:${C.ROUTE_COLORS[r.id] || '#888'}"><i></i>Ruta ${esc(r.id)}${r.id === '9' ? ' <small>West Palm</small>' : ''}${r.ordered ? '' : ' <small>sin orden</small>'}${n ? `<em>${n}</em>` : ''}</button>`;
+      return `<button class="pp-r${r.id === route ? ' on' : ''}" data-r="${r.id}" style="--c:${C.ROUTE_COLORS[r.id] || '#888'}"><i></i>Route ${esc(r.id)}${r.id === '9' ? ' <small>West Palm</small>' : ''}${r.ordered ? '' : ' <small>no order</small>'}${n ? `<em>${n}</em>` : ''}</button>`;
     }).join('');
   }
   const tagCol = r => `--c:${C.ROUTE_COLORS[r] || '#888'};--t:${C.textOn(C.ROUTE_COLORS[r] || '#888888')}`;
 
   function render() {
     const p = cur();
-    $('pp-title').innerHTML = `Ruta <span>${esc(route)}</span>` + (route === '9' ? ' <small class="muted">West Palm Beach</small>' : '');
+    $('pp-title').innerHTML = `Route <span>${esc(route)}</span>` + (route === '9' ? ' <small class="muted">West Palm Beach</small>' : '');
     $('pp-input').value = p.input;
     const unk = p.lines.filter(l => l.status === 'unk').length, oth = p.lines.filter(l => l.status === 'other').length;
     const pill = $('pp-pill');
     if (!p.lines.length) { pill.textContent = ''; pill.className = 'pill'; }
-    else if (unk || oth) { pill.textContent = [unk ? unk + ' sin reconocer' : '', oth ? oth + ' de otra ruta' : ''].filter(Boolean).join(' · '); pill.className = 'pill warn'; }
+    else if (unk || oth) { pill.textContent = [unk ? unk + ' unrecognized' : '', oth ? oth + ' from another route' : ''].filter(Boolean).join(' · '); pill.className = 'pill warn'; }
     else { pill.textContent = 'OK · ' + p.lines.length; pill.className = 'pill ok'; }
     const otherIdx = p.lines.some(l => l.status === 'other') ? buildIndex() : null;
     $('pp-out').innerHTML = p.lines.map((l, i) => {
@@ -206,22 +206,22 @@
       let meta = '', acts = '';
       const loose = s && !isExact(l.raw, s);
       const typed = loose ? `<span class="meta">escribiste «${esc(String(l.raw).split('/')[0].trim())}»</span>` : '';
-      if (l.status === 'route') { const q = posOf(l.stop_id); meta = (q ? `<span class="meta">#${q} en la ruta</span>` : '') + typed; if (loose) acts = `<button type="button" class="btn-ghost sm" data-create="${i}">Crear parada nueva</button>`; }
+      if (l.status === 'route') { const q = posOf(l.stop_id); meta = (q ? `<span class="meta">#${q} in the route</span>` : '') + typed; if (loose) acts = `<button type="button" class="btn-ghost sm" data-create="${i}">Create new stop</button>`; }
       else if (l.status === 'other') {
         const rs = BV.data.routesOf(l.stop_id).map(m => `<b class="tag" style="${tagCol(m.route_id)}">R${esc(m.route_id)}</b>`).join(' ');
         const a = s && isOrdered() ? anchorOf(s) : null;
-        meta = `${rs}${a ? `<span class="meta">cerca de ${esc(a.stop.name)} #${a.position}</span>` : ''}${typed}`;
-        // Por si la reconocida es otra parada con nombre parecido (p. ej. "Pura Vida" de otra ruta): ofrecer las parecidas y crear una nueva.
+        meta = `${rs}${a ? `<span class="meta">near ${esc(a.stop.name)} #${a.position}</span>` : ''}${typed}`;
+        // Por si la reconocida es otra parada con nombre parecido (p. ej. "Pura Vida" from another route): ofrecer las parecidas y crear una nueva.
         const alt = altsFor(l, otherIdx).map(x => `<button type="button" class="btn-ghost sm" data-is="${i}" data-sid="${x.id}">Es: ${esc(x.name)}</button>`).join('');
-        acts = `<button type="button" class="btn-ghost sm" data-addroute="${i}">Agregar a R${esc(route)}</button>${alt}<button type="button" class="btn-ghost sm" data-create="${i}">Crear parada nueva</button>`;
+        acts = `<button type="button" class="btn-ghost sm" data-addroute="${i}">Add to R${esc(route)}</button>${alt}<button type="button" class="btn-ghost sm" data-create="${i}">Create new stop</button>`;
       } else {
         const sg = (p.sug.get(l.raw) || []).map(x => `<button type="button" class="btn-ghost sm" data-is="${i}" data-sid="${x.id}">Es: ${esc(x.name)}</button>`).join('');
-        meta = `<span class="meta">sin reconocer</span>`;
-        acts = `<span class="sug">${sg}</span><button type="button" class="btn-ghost sm" data-create="${i}">Crear parada</button>`;
+        meta = `<span class="meta">unrecognized</span>`;
+        acts = `<span class="sug">${sg}</span><button type="button" class="btn-ghost sm" data-create="${i}">Create stop</button>`;
       }
-      return `<li class="st-${l.status}" data-i="${i}"><b class="grip" title="Arrastra para cambiar el orden de hoy">⠿</b><span class="n">${i + 1}</span>
+      return `<li class="st-${l.status}" data-i="${i}"><b class="grip" title="Drag to change today’s order">⠿</b><span class="n">${i + 1}</span>
         <div class="nm"><b>${esc((s ? s.name : l.raw).toUpperCase())}</b>${s && tailOf(l.raw) ? `<span class="tail">/ ${esc(tailOf(l.raw))}</span>` : ''}${meta}</div>
-        <div class="acts">${acts}<button type="button" class="x" data-del="${i}" title="Quitar del plan">✕</button></div></li>`;
+        <div class="acts">${acts}<button type="button" class="x" data-del="${i}" title="Remove from plan">✕</button></div></li>`;
     }).join('');
     renderSide();
   }
@@ -229,14 +229,14 @@
   /* ---------- guardar / cargar ---------- */
   function setStatus(t, kind) { const e = $('pp-status'); e.textContent = t; e.dataset.kind = kind || ''; }
   function save(r) {
-    clearTimeout(timers.get(r)); setStatus('Guardando…'); busy.add(r);
+    clearTimeout(timers.get(r)); setStatus('Saving…'); busy.add(r);
     const p = plan(r), d = date;
     const row = { plan_date: d, route_id: r, input_text: p.input,
       lines: p.lines.map(l => ({ raw: l.raw, stop_id: l.stop_id, name: l.stop_id ? (BV.state.stops.get(l.stop_id) || {}).name : null, status: l.status })),
       route_snapshot: p.snapshot, organized_at: p.organizedAt };
     timers.set(r, setTimeout(async () => {
-      try { await BV.data.savePlan(row); setStatus('Guardado ✓', 'ok'); }
-      catch (e) { setStatus('Error al guardar', 'err'); toast('No se guardó el plan: ' + (e.message || e), 'err'); }
+      try { await BV.data.savePlan(row); setStatus('Saved ✓', 'ok'); }
+      catch (e) { setStatus('Save error', 'err'); toast('The plan was not saved: ' + (e.message || e), 'err'); }
       finally { if (timers.get(r) === tid) busy.delete(r); }
     }, 600)); const tid = timers.get(r);
   }
@@ -270,7 +270,7 @@
         if (row.route_id === route && !sameInput && document.activeElement === $('pp-input')) return;   // escribiendo aquí: no pisar el texto
         applyRow(row); if (row.route_id === route) changedCur = true;
       });
-      if (changedCur) { render(); toast('Plan actualizado: se cambió en otra pestaña'); }
+      if (changedCur) { render(); toast('Plan updated: it was changed in another tab'); }
     } catch (e) { /* sin red: se reintenta en la próxima vuelta */ }
     finally { refreshing = false; }
   }
@@ -281,8 +281,8 @@
       const rows = await BV.data.loadPlansForDate(date);
       rows.forEach(row => { route = row.route_id; applyRow(row); });
       route = BV.state.routes.find(r => r.id === (ls.get('bv_plan_route', null)))?.id || BV.state.routes[0].id;
-      setStatus(rows.length ? `${rows.length} plan(es) cargados` : '');
-    } catch (e) { setStatus('No se pudo cargar', 'err'); toast('No se cargaron los planes: ' + (e.message || e), 'err'); route = route || BV.state.routes[0].id; }
+      setStatus(rows.length ? `${rows.length} plan(s) loaded` : '');
+    } catch (e) { setStatus('Could not load', 'err'); toast('Could not load the plans: ' + (e.message || e), 'err'); route = route || BV.state.routes[0].id; }
     render();
   }
 
@@ -355,8 +355,8 @@
     if (!acList.length) { acClose(); return; }
     const q = ln.text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     box.innerHTML = acList.map((r, i) => {
-      if (r.exact) return `<div class="ac-i ac-ok" data-i="${i}">✓ ${esc(r.stop.name)} <span class="ac-r">en la ruta ${esc(route)}${r.pos ? ' · #' + r.pos : ''}</span></div>`;
-      if (r.more) return `<div class="ac-i ac-more" data-i="${i}">${acList.length === 1 ? `Nada en la ruta ${esc(route)}. ` : ''}Ver ${r.more} de otras rutas ▸</div>`;
+      if (r.exact) return `<div class="ac-i ac-ok" data-i="${i}">✓ ${esc(r.stop.name)} <span class="ac-r">in route ${esc(route)}${r.pos ? ' · #' + r.pos : ''}</span></div>`;
+      if (r.more) return `<div class="ac-i ac-more" data-i="${i}">${acList.length === 1 ? `Nothing in route ${esc(route)}. ` : ''}See ${r.more} from other routes ▸</div>`;
       const nm = esc(r.stop.name).replace(new RegExp('(' + esc(q) + ')', 'ig'), '<mark>$1</mark>');
       const rs = r.inRoute ? '' : BV.data.routesOf(r.stop.id).map(m => `<b class="tag" style="${tagCol(m.route_id)}">R${esc(m.route_id)}</b>`).join(' ');
       return `<div class="ac-i" data-i="${i}"><span class="ac-n">${nm}</span>${rs ? ` <span class="ac-r">${rs}</span>` : ''}</div>`;
@@ -396,43 +396,43 @@
       await BV.data.addToRoute(s.id, route, a ? a.position + 1 : null);
       p.lines.forEach(x => { x.status = statusOf(x.stop_id); });
       relocate(i);
-      toast(`${s.name} agregada a R${route}` + (a ? ` después de ${a.stop.name}` : '')); render(); save(route);
-    } catch (e) { toast('No se agregó: ' + (e.message || e), 'err'); }
+      toast(`${s.name} added to R${route}` + (a ? ` after ${a.stop.name}` : '')); render(); save(route);
+    } catch (e) { toast('Not added: ' + (e.message || e), 'err'); }
   }
   const parseCoords = t => BV.map.parseCoords(t);
   let creating = null;
   function create(i) {
     creating = i; const l = cur().lines[i];
-    $('nw-name').value = l.raw; $('nw-addr').value = ''; $('nw-coords').value = ''; $('nw-hint').textContent = 'Sin coordenadas la parada no aparece en el mapa.';
+    $('nw-name').value = l.raw; $('nw-addr').value = ''; $('nw-coords').value = ''; $('nw-hint').textContent = 'Without coordinates the stop does not appear on the map.';
     $('dlg-new').showModal(); $('nw-coords').focus();
   }
   function previewCoords() {
     const c = parseCoords($('nw-coords').value), h = $('nw-hint');
-    if (!$('nw-coords').value.trim()) { h.textContent = 'Sin coordenadas la parada no aparece en el mapa.'; return; }
-    if (!c) { h.textContent = 'No entiendo esas coordenadas. Formato: lat, lng'; return; }
+    if (!$('nw-coords').value.trim()) { h.textContent = 'Without coordinates the stop does not appear on the map.'; return; }
+    if (!c) { h.textContent = 'I can’t read those coordinates. Format: lat, lng'; return; }
     const a = isOrdered() ? BV.data.nearest(route, c.lat, c.lng, null, 1)[0] : null;
-    h.textContent = a ? `Quedaría después de ${a.stop.name} #${a.position} (a ${a.miles.toFixed(1)} mi).` : 'Coordenadas válidas.';
+    h.textContent = a ? `It would go after ${a.stop.name} #${a.position} (${a.miles.toFixed(1)} mi away).` : 'Valid coordinates.';
   }
   async function confirmCreate(e) {
     e.preventDefault();
     const p = cur(), l = p.lines[creating], name = $('nw-name').value.trim();
     if (!name) return;
     const raw = $('nw-coords').value.trim(), c = parseCoords(raw);
-    if (raw && !c) { toast('Coordenadas no válidas', 'err'); return; }
+    if (raw && !c) { toast('Invalid coordinates', 'err'); return; }
     try {
       const s = await BV.data.createStop(name, [], c ? c.lat : null, c ? c.lng : null);
       const a = await BV.data.addAfterNearest(s.id, route, c ? c.lat : null, c ? c.lng : null);
       l.stop_id = s.id; l.status = statusOf(s.id); l.raw = l.raw;
       relocate(creating);
       $('dlg-new').close();
-      toast(`${name} creada` + (a ? ` en R${route}, después de ${a.stop.name}` : ` en R${route}` + (c ? '' : ' (sin ubicación)')));
+      toast(`${name} created` + (a ? ` in R${route}, after ${a.stop.name}` : ` in R${route}` + (c ? '' : ' (unlocated)')));
       render(); save(route);
-    } catch (err) { toast('No se creó: ' + (err.message || err), 'err'); }
+    } catch (err) { toast('Not created: ' + (err.message || err), 'err'); }
   }
 
   function resolveAs(i, sid) {
     const p = cur(), l = p.lines[i];
-    if (p.lines.some((x, j) => j !== i && x.stop_id === sid)) { toast('Esa parada ya está en el plan', 'err'); return; }
+    if (p.lines.some((x, j) => j !== i && x.stop_id === sid)) { toast('That stop is already in the plan', 'err'); return; }
     l.stop_id = sid; l.status = statusOf(sid); relocate(i); render(); save(route);
   }
 
@@ -468,19 +468,19 @@
     const p = cur();
     const items = p.lines.map((l, i) => ({ stop: l.stop_id ? BV.state.stops.get(l.stop_id) : null, label: i + 1 })).filter(x => x.stop && x.stop.lat != null)
       .map(x => ({ stop: x.stop, label: x.label, routeIds: (BV.data.routesOf(x.stop.id).map(m => m.route_id).length ? BV.data.routesOf(x.stop.id).map(m => m.route_id) : [route]) }));
-    if (!items.length) { toast('Organiza primero: no hay paradas con ubicación', 'err'); return; }
-    $('pm-title').textContent = `Ruta ${route} · ${items.length} paradas, en el orden del día`;
+    if (!items.length) { toast('Organize first: there are no located stops', 'err'); return; }
+    $('pm-title').textContent = `Route ${route} · ${items.length} stops, in the day’s order`;
     $('dlg-map').showModal();
     const msg = $('pm-msg'); msg.hidden = true;
     const key = ls.get('bvMapsApiKey', null);
-    if (!key) { msg.hidden = false; msg.textContent = 'Falta la llave de Google Maps. Ábrela primero en la app de Rutas (te la pide ahí) y vuelve aquí.'; return; }
+    if (!key) { msg.hidden = false; msg.textContent = 'Google Maps key missing. Open the Routes app first (it asks for it there) and come back here.'; return; }
     try {
       if (!mapReady) { await BV.map.init(key, $('pmap')); mapReady = true; }
       BV.map.render(items);
       BV.map.setLine($('pm-line').checked ? items : null, C.ROUTE_COLORS[route] || '#555');
       BV.map.fit(items);
       BV.map._items = items;
-    } catch (e) { msg.hidden = false; msg.textContent = 'El mapa no cargó: ' + (e.message || e); }
+    } catch (e) { msg.hidden = false; msg.textContent = 'The map did not load: ' + (e.message || e); }
   }
 
   /* ---------- arranque ---------- */
@@ -496,13 +496,13 @@
     $('pp-go').onclick = organize;
     $('pp-day-clear').onclick = () => {
       const n = [...plans.values()].filter(p => p.input || p.lines.length).length;
-      if (!n) { toast('El día ya está vacío'); return; }
-      if (!confirm(`¿Limpiar TODO el día ${date}? Se vacían ${n} ruta(s). Las versiones anteriores quedan en el historial.`)) return;
+      if (!n) { toast('The day is already empty'); return; }
+      if (!confirm(`Clear the ENTIRE day ${date}? ${n} route(s) will be emptied. Previous versions stay in the history.`)) return;
       plans.forEach((p, r) => { p.input = ''; p.lines = []; p.snapshot = null; p.organizedAt = null; p.sug = new Map(); save(r); });
-      render(); toast('Día limpiado');
+      render(); toast('Day cleared');
     };
     $('pp-clear').onclick = () => { const p = cur(); p.input = ''; p.lines = []; p.snapshot = null; p.organizedAt = null; p.sug = new Map(); render(); save(route); };
-    $('pp-copy').onclick = async () => { try { await navigator.clipboard.writeText(cur().lines.map(l => { const s = l.stop_id && BV.state.stops.get(l.stop_id); return s ? s.name.toUpperCase() + (tailOf(l.raw) ? ' / ' + tailOf(l.raw) : '') : l.raw; }).join('\n')); toast('Copiado'); } catch (e) { toast('No se pudo copiar', 'err'); } };
+    $('pp-copy').onclick = async () => { try { await navigator.clipboard.writeText(cur().lines.map(l => { const s = l.stop_id && BV.state.stops.get(l.stop_id); return s ? s.name.toUpperCase() + (tailOf(l.raw) ? ' / ' + tailOf(l.raw) : '') : l.raw; }).join('\n')); toast('Copied'); } catch (e) { toast('Could not copy', 'err'); } };
     $('pp-input').addEventListener('input', e => { cur().input = e.target.value; renderSide(); save(route); acOpen(); });
     $('pp-input').addEventListener('keydown', acKey);
     let acT = null;
@@ -511,7 +511,7 @@
     $('pp-input').addEventListener('scroll', () => { if (!$('pp-ac').hidden) acOpen(); });
     $('pp-ac').addEventListener('mousedown', e => { const el = e.target.closest('.ac-i'); if (el) { e.preventDefault(); acPick(Number(el.dataset.i)); } });
     $('pp-map').onclick = openMap;
-    $('pp-all').onclick = () => { const w = window.open('mapa.html?date=' + date, 'bvLiveMap'); if (!w) toast('El navegador bloqueó la ventana. Permite pop-ups para este sitio.', 'err'); else w.focus(); };
+    $('pp-all').onclick = () => { const w = window.open('mapa.html?date=' + date, 'bvLiveMap'); if (!w) toast('The browser blocked the window. Allow pop-ups for this site.', 'err'); else w.focus(); };
     $('pp-board').addEventListener('click', () => { $('pp-board').href = 'tablero.html?date=' + date; });   // enlace normal: no lo frena el bloqueador de ventanas
     $('pm-close').onclick = () => $('dlg-map').close();
     $('pm-line').addEventListener('change', () => { if (mapReady && BV.map._items) BV.map.setLine($('pm-line').checked ? BV.map._items : null, C.ROUTE_COLORS[route] || '#555'); });
@@ -525,9 +525,9 @@
     $('nw-coords').addEventListener('input', previewCoords);
     $('nw-find').onclick = async () => {
       const q = $('nw-addr').value.trim(); if (!q) return;
-      const key = ls.get('bvMapsApiKey', null); if (!key) { $('nw-hint').textContent = 'Falta la llave de Google Maps (se pide en la app de Rutas).'; return; }
-      $('nw-hint').textContent = 'Buscando…';
-      try { const r = await BV.map.geocode(q, key); $('nw-coords').value = r.lat.toFixed(6) + ', ' + r.lng.toFixed(6); previewCoords(); $('nw-hint').textContent = 'Encontré: ' + r.text + '. ' + $('nw-hint').textContent; }
+      const key = ls.get('bvMapsApiKey', null); if (!key) { $('nw-hint').textContent = 'Google Maps key missing (it is requested in the Routes app).'; return; }
+      $('nw-hint').textContent = 'Searching…';
+      try { const r = await BV.map.geocode(q, key); $('nw-coords').value = r.lat.toFixed(6) + ', ' + r.lng.toFixed(6); previewCoords(); $('nw-hint').textContent = 'Found: ' + r.text + '. ' + $('nw-hint').textContent; }
       catch (e) { $('nw-hint').textContent = e.message; }
     };
     $('nw-addr').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('nw-find').click(); } });
@@ -537,8 +537,8 @@
   }
 
   async function start() {
-    if (!(await BV.auth.session())) { location.href = 'index.html'; return; }   // el inicio de sesión vive en la app principal
-    try { await BV.data.load(); } catch (e) { toast('No cargaron los datos: ' + (e.message || e), 'err'); return; }
+    if (!(await BV.auth.session())) { BV.auth.toLogin(); return; }   // el inicio de sesión vive en la app principal
+    try { await BV.data.load(); } catch (e) { toast('Could not load the data: ' + (e.message || e), 'err'); return; }
     $('pp').hidden = false; wire(); await loadDate();
     setInterval(refreshFromDb, 10000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshFromDb(); });

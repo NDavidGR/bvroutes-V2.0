@@ -12,6 +12,10 @@
       const { error } = await sb.auth.signInWithPassword({ email, password });
       if (error) throw error;
     },
-    async logout() { await sb.auth.signOut(); }
+    async logout() { await sb.auth.signOut(); },
+    // Sin sesión, las demás páginas mandan al inicio de sesión (index.html) y, al entrar, se vuelve a la página que se abrió.
+    toLogin() { const page = location.pathname.split('/').pop() || 'index.html'; location.href = 'index.html?next=' + encodeURIComponent(page + location.search); },
+    // Página a la que volver tras iniciar sesión; solo páginas .html de este mismo sitio.
+    next() { const n = new URLSearchParams(location.search).get('next'); return n && /^[a-z]+\.html(\?[A-Za-z0-9=&%._-]*)?$/.test(n) && !/^index\.html/.test(n) ? n : null; }
   };
 })();

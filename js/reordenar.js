@@ -19,7 +19,7 @@
   const col = () => C.ROUTE_COLORS[route] || '#888';
   const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
   const dirty = () => !same(seq, orig);
-  const label = r => r === '9' ? 'Ruta 9 (2WPB)' : 'Ruta ' + r;
+  const label = r => r === '9' ? 'Route 9 (2WPB)' : 'Route ' + r;
 
   /* ---------- cambios de orden ---------- */
   function commit(next) { undo.push(seq.slice()); if (undo.length > 100) undo.shift(); seq = next; render(); }
@@ -71,7 +71,7 @@
   function areaToggle(on) {
     areaMode = on === undefined ? !areaMode : on;
     $('ro-area').classList.toggle('on', areaMode); $('ro-mapwrap').classList.toggle('area', areaMode);
-    $('ro-hint').textContent = areaMode ? 'Clic en una esquina y clic en la esquina opuesta (Esc cancela)' : HINT;
+    $('ro-hint').textContent = areaMode ? 'Click one corner, then the opposite corner (Esc cancels)' : HINT;
     mapL.forEach(l => l && l.remove && l.remove()); mapL = [];
     clearBox();
     if (areaMode && mapOk) {
@@ -88,13 +88,13 @@
     }
     const b = rect(boxA, { lat, lng });
     sel = new Set(seq.filter(id => { const s = stop(id); return s.lat >= b.south && s.lat <= b.north && s.lng >= b.west && s.lng <= b.east; }));
-    toast(sel.size ? `${sel.size} seleccionadas` : 'No hay paradas del orden dentro del área');
+    toast(sel.size ? `${sel.size} selected` : 'No stops of the order inside the area');
     areaToggle(false); render();
   }
 
   /* ---------- operaciones sobre la selección ---------- */
   const selNames = () => seq.filter(id => sel.has(id));
-  function need(n) { if (selNames().length < n) { toast(n > 1 ? 'Selecciona al menos dos paradas (▢ Área o las casillas de la lista)' : 'Selecciona paradas (▢ Área o las casillas de la lista)', 'err'); return false; } return true; }
+  function need(n) { if (selNames().length < n) { toast(n > 1 ? 'Select at least two stops (▢ Area or the checkboxes in the list)' : 'Select stops (▢ Area or the checkboxes in the list)', 'err'); return false; } return true; }
   // Ordena SOLO las seleccionadas entre sí; conservan los mismos huecos que ocupaban: el resto de la ruta no se mueve.
   function sortSel(axis) {
     if (!need(2)) return;
@@ -128,7 +128,7 @@
   }
 
   /* ---------- dibujo ---------- */
-  const HINT = 'Clic en un pin gris para agregarlo al final · arrastra en la lista para mover';
+  const HINT = 'Click a gray pin to add it at the end · drag in the list to move';
   function render() {
     // pines
     markers.forEach((m, id) => {
@@ -145,20 +145,20 @@
     }
     // contador y botones
     const nSel = selNames().length;
-    $('ro-counter').innerHTML = `<b>${seq.length}</b> / ${coordIds.length} ubicadas` + (noCoord.length ? ` · ${noCoord.length} sin pin` : '') + (nSel ? ` · <span class="s">${nSel} seleccionadas</span>` : '');
+    $('ro-counter').innerHTML = `<b>${seq.length}</b> / ${coordIds.length} ubicadas` + (noCoord.length ? ` · ${noCoord.length} no pin` : '') + (nSel ? ` · <span class="s">${nSel} seleccionadas</span>` : '');
     $('ro-save').disabled = !dirty(); $('ro-undo').disabled = !undo.length;
-    $('ro-save').textContent = dirty() ? 'Guardar orden' : 'Sin cambios';
+    $('ro-save').textContent = dirty() ? 'Save order' : 'No changes';
     const w = $('ro-warn');
     w.hidden = !noCoord.length;
-    w.textContent = noCoord.length ? `${noCoord.length} parada${noCoord.length > 1 ? 's' : ''} sin coordenada no se pueden clicar en el mapa. Al guardar quedan al final, sin mover.` : '';
+    w.textContent = noCoord.length ? `${noCoord.length} stop${noCoord.length > 1 ? 's' : ''} without coordinates can’t be clicked on the map. When saving they stay at the end, unmoved.` : '';
     // lista
     let h = seq.map((id, i) => `<div class="ri${sel.has(id) ? ' sel' : ''}" draggable="true" data-id="${id}">
-      <input type="checkbox" class="sc" ${sel.has(id) ? 'checked' : ''} title="Seleccionar"><b class="grip" title="Arrastra para mover">⠿</b><span class="n">${i + 1}</span>
-      <span class="nm" title="${esc(stop(id).name)}">${esc(stop(id).name)}</span><button class="x" type="button" title="Sacar del orden">✕</button></div>`).join('');
+      <input type="checkbox" class="sc" ${sel.has(id) ? 'checked' : ''} title="Select"><b class="grip" title="Drag to move">⠿</b><span class="n">${i + 1}</span>
+      <span class="nm" title="${esc(stop(id).name)}">${esc(stop(id).name)}</span><button class="x" type="button" title="Remove from order">✕</button></div>`).join('');
     const pend = coordIds.filter(id => !seq.includes(id));
-    if (pend.length) h += `<div class="ro-sec">Sin ubicar en el orden (${pend.length})</div>` + pend.map(id => `<div class="ri pending" data-id="${id}"><span class="n">+</span><span class="nm">${esc(stop(id).name)}</span></div>`).join('');
-    if (noCoord.length) h += `<div class="ro-sec">Sin coordenada (${noCoord.length})</div>` + noCoord.map(id => `<div class="ri nocoord"><span class="n">!</span><span class="nm">${esc(stop(id) ? stop(id).name : '?')}</span></div>`).join('');
-    $('ro-list').innerHTML = h || '<p class="muted small">Esta ruta no tiene paradas.</p>';
+    if (pend.length) h += `<div class="ro-sec">Not placed in the order (${pend.length})</div>` + pend.map(id => `<div class="ri pending" data-id="${id}"><span class="n">+</span><span class="nm">${esc(stop(id).name)}</span></div>`).join('');
+    if (noCoord.length) h += `<div class="ro-sec">No coordinates (${noCoord.length})</div>` + noCoord.map(id => `<div class="ri nocoord"><span class="n">!</span><span class="nm">${esc(stop(id) ? stop(id).name : '?')}</span></div>`).join('');
+    $('ro-list').innerHTML = h || '<p class="muted small">This route has no stops.</p>';
   }
 
   /* ---------- lista: clics y arrastre ---------- */
@@ -185,42 +185,42 @@
   async function save() {
     if (!dirty()) return;
     const moved = seq.filter((id, i) => orig[i] !== id).length, tail = coordIds.length - seq.length + noCoord.length;
-    let msg = `¿Guardar el nuevo orden de la ${label(route)}?\n\n${seq.length} paradas en el orden nuevo (${moved} cambian de lugar)`;
-    if (tail) msg += `\n${tail} quedan al final sin ordenar`;
-    msg += '\n\nEl orden anterior queda en el historial y se puede restaurar.';
+    let msg = `Save the new order of ${label(route)}?\n\n${seq.length} stops in the new order (${moved} change place)`;
+    if (tail) msg += `\n${tail} stay at the end, unordered`;
+    msg += '\n\nThe previous order stays in the history and can be restored.';
     if (!confirm(msg)) return;
     $('ro-save').disabled = true;
     try {
       await BV.data.setRouteOrder(route, seq);
-      toast('Orden guardado ✓'); loadRoute(route);
-    } catch (e) { toast('No se guardó: ' + (e.message || e), 'err'); render(); }
+      toast('Order saved ✓'); loadRoute(route);
+    } catch (e) { toast('Not saved: ' + (e.message || e), 'err'); render(); }
   }
 
   async function openRestore() {
-    $('rs-sub').textContent = label(route) + ' · últimos guardados'; $('rs-list').innerHTML = '<p class="muted">Cargando…</p>'; $('dlg-restore').showModal();
+    $('rs-sub').textContent = label(route) + ' · latest saves'; $('rs-list').innerHTML = '<p class="muted">Loading…</p>'; $('dlg-restore').showModal();
     try {
       const rows = await BV.data.orderSaves(route);
       $('rs-list').innerHTML = rows.map(r => {
         const a = r.after || [], b = r.before || [], n = a.filter((id, i) => b[i] !== id).length, d = new Date(r.at);
-        return `<div class="rs-row"><span>${d.toLocaleDateString('es-US', { month: 'short', day: 'numeric' })} ${d.toLocaleTimeString('es-US', { hour: 'numeric', minute: '2-digit' })} · ${n} cambiaron${r.note ? ' · ' + esc(r.note) : ''}</span><button class="btn-ghost sm" data-rs="${r.id}">Volver a este orden</button></div>`;
-      }).join('') || '<p class="muted">Todavía no hay órdenes guardados para esta ruta.</p>';
+        return `<div class="rs-row"><span>${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })} · ${n} changed${r.note ? ' · ' + esc(r.note) : ''}</span><button class="btn-ghost sm" data-rs="${r.id}">Go back to this order</button></div>`;
+      }).join('') || '<p class="muted">There are no saved orders for this route yet.</p>';
       $('rs-list').dataset.rows = JSON.stringify(rows.map(r => ({ id: r.id, before: r.before })));
-    } catch (e) { $('rs-list').innerHTML = `<p class="err">No se pudo cargar: ${esc(e.message || e)}</p>`; }
+    } catch (e) { $('rs-list').innerHTML = `<p class="err">Could not load: ${esc(e.message || e)}</p>`; }
   }
   async function restore(id) {
     const row = JSON.parse($('rs-list').dataset.rows || '[]').find(r => String(r.id) === String(id)); if (!row) return;
-    if (dirty() && !confirm('Tienes cambios sin guardar en esta pantalla. Se perderán. ¿Continuar?')) return;
-    if (!confirm(`¿Volver al orden que tenía la ${label(route)} antes de ese guardado?`)) return;
-    try { await BV.data.setRouteOrder(route, row.before, 'restaurado'); $('dlg-restore').close(); toast('Orden restaurado ✓'); loadRoute(route); }
-    catch (e) { toast('No se restauró: ' + (e.message || e), 'err'); }
+    if (dirty() && !confirm('You have unsaved changes on this screen. They will be lost. Continue?')) return;
+    if (!confirm(`Go back to the order ${label(route)} had before that save?`)) return;
+    try { await BV.data.setRouteOrder(route, row.before, 'restored'); $('dlg-restore').close(); toast('Order restored ✓'); loadRoute(route); }
+    catch (e) { toast('Not restored: ' + (e.message || e), 'err'); }
   }
 
   /* ---------- arranque ---------- */
   function wire() {
     const sorted = BV.state.routes.filter(r => r.ordered);
-    $('ro-route').innerHTML = sorted.map(r => `<option value="${r.id}">${label(r.id)} (${BV.data.membersOf(r.id).length} paradas)</option>`).join('');
+    $('ro-route').innerHTML = sorted.map(r => `<option value="${r.id}">${label(r.id)} (${BV.data.membersOf(r.id).length} stops)</option>`).join('');
     $('ro-route').addEventListener('change', e => {
-      if (dirty() && !confirm('Tienes cambios sin guardar. Se perderán. ¿Cambiar de ruta?')) { e.target.value = route; return; }
+      if (dirty() && !confirm('You have unsaved changes. They will be lost. Switch route?')) { e.target.value = route; return; }
       areaToggle(false); loadRoute(e.target.value);
     });
     $('ro-propose').onclick = propose;
@@ -242,18 +242,18 @@
   }
 
   async function start() {
-    if (!(await BV.auth.session())) { location.href = 'index.html'; return; }
-    try { await BV.data.load(); } catch (e) { toast('No cargaron los datos: ' + (e.message || e), 'err'); return; }
+    if (!(await BV.auth.session())) { BV.auth.toLogin(); return; }
+    try { await BV.data.load(); } catch (e) { toast('Could not load the data: ' + (e.message || e), 'err'); return; }
     $('ro').hidden = false;
     const sorted = wire(), want = new URLSearchParams(location.search).get('route') || ls.get('bv_reorder_route', null);
     const first = (sorted.find(r => r.id === want) || sorted[0] || {}).id;
-    if (!first) { toast('No hay rutas con orden', 'err'); return; }
+    if (!first) { toast('No routes with an order', 'err'); return; }
     $('ro-route').value = first;
     const key = ls.get('bvMapsApiKey', null), msg = $('ro-msg');
-    if (!key) { msg.hidden = false; msg.textContent = 'Falta la llave de Google Maps. Ábrela primero en la app de Rutas (te la pide ahí) y vuelve aquí.'; loadRoute(first); return; }
+    if (!key) { msg.hidden = false; msg.textContent = 'Google Maps key missing. Open the Routes app first (it asks for it there) and come back here.'; loadRoute(first); return; }
     try {
       await BV.map.init(key, $('ro-map')); map = BV.map.gmap(); mapOk = true;
-    } catch (e) { msg.hidden = false; msg.textContent = 'El mapa no cargó: ' + (e.message || e); }
+    } catch (e) { msg.hidden = false; msg.textContent = 'The map did not load: ' + (e.message || e); }
     loadRoute(first);
   }
   document.addEventListener('DOMContentLoaded', start);

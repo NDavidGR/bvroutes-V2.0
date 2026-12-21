@@ -12,7 +12,7 @@
       const s = document.createElement('script');
       s.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(key) +
               '&v=weekly&libraries=marker&callback=__bvMapReady&loading=async';
-      s.onerror = () => reject(new Error('No cargó Google Maps'));
+      s.onerror = () => reject(new Error('Google Maps did not load'));
       document.head.appendChild(s);
     });
     return ready;
@@ -66,8 +66,8 @@
       return new Promise((resolve, reject) => {
         new google.maps.Geocoder().geocode({ address, bounds: { south: 25.0, west: -83.5, north: 30.8, east: -79.9 }, region: 'us' }, (r, st) => {
           if (st === 'OK' && r && r.length) resolve({ lat: r[0].geometry.location.lat(), lng: r[0].geometry.location.lng(), text: r[0].formatted_address });
-          else reject(new Error(st === 'ZERO_RESULTS' ? 'No encontré esa dirección. Sé más específico (calle, número, ciudad).'
-            : st === 'REQUEST_DENIED' ? 'Google rechazó la búsqueda: hay que activar "Geocoding API" en la llave de Google Maps.' : 'Error de búsqueda: ' + st));
+          else reject(new Error(st === 'ZERO_RESULTS' ? 'Address not found. Be more specific (street, number, city).'
+            : st === 'REQUEST_DENIED' ? 'Google rejected the search: "Geocoding API" must be enabled for the Google Maps key.' : 'Search error: ' + st));
         });
       });
     },

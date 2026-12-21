@@ -20,6 +20,8 @@
   let pending = 0, needSync = false, chain = Promise.resolve();
   let map = null, info = null, mapOk = false, fullTick = 0, sig = '';
   const layers = new Map();         // ruta -> { markers, line, pins, sig }
+  let movesNow = [];               // movimientos del día (day_plan_moves), el más reciente primero
+  let editors = new Map();          // id de usuario -> nombre (SQL 15)
 
   const col = r => C.ROUTE_COLORS[r] || '#888';
   const label = r => r === '9' ? '2WPB' : 'R' + r;
@@ -63,14 +65,14 @@
     root.innerHTML = ids.map(r => {
       const items = M[r] || [], nm = items.filter(i => !i.loc).length;
       return `<section class="tb-col" data-r="${esc(r)}" style="--c:${col(r)};--t:${C.textOn(col(r))}">
-        <header class="tb-ch"><label class="tb-vis" title="Mostrar en el mapa"><input type="checkbox" data-vis="${esc(r)}"${hidden.has(r) ? '' : ' checked'}></label><b>${label(r)}</b><span class="tb-cnt">${items.length}${nm ? ' · ' + nm + ' sin ubicar' : ''}</span><button type="button" class="lnk tb-cp" data-r="${esc(r)}" title="Copia el orden de ${label(r)} para pegarlo en su hoja del Excel">Copiar</button></header>
-        <div class="tb-list" data-r="${esc(r)}">${items.map(it => `<div class="tb-it${sel && sel.r === r && sel.key === it.key ? ' sel' : ''}${it.loc ? '' : ' noloc'}" data-r="${esc(r)}" data-key="${esc(it.key)}" style="--c:${col(r)}"><b class="grip" title="Arrastra para mover">⠿</b><span class="tb-n">${it.order}</span><span class="tb-nm">${esc(it.name)}${it.tail ? ' <small>/ ' + esc(it.tail) + '</small>' : ''}</span>${it.loc ? '' : '<span class="tb-nl">sin ubicar</span>'}</div>`).join('') || '<div class="tb-empty">Suelta aquí</div>'}</div>
+        <header class="tb-ch"><label class="tb-vis" title="Show on map"><input type="checkbox" data-vis="${esc(r)}"${hidden.has(r) ? '' : ' checked'}></label><b>${label(r)}</b><span class="tb-cnt">${items.length}${nm ? ' · ' + nm + " unloc." : ''}</span><button type="button" class="lnk tb-cp" data-r="${esc(r)}" title="Copy the order of ${label(r)} to paste into its Excel sheet">Copy</button></header>
+        <div class="tb-list" data-r="${esc(r)}">${items.map(it => `<div class="tb-it${sel && sel.r === r && sel.key === it.key ? ' sel' : ''}${it.loc ? '' : ' noloc'}" data-r="${esc(r)}" data-key="${esc(it.key)}" style="--c:${col(r)}"><b class="grip" title="Drag to move">⠿</b><span class="tb-n">${it.order}</span><span class="tb-nm">${esc(it.name)}${it.tail ? ' <small>/ ' + esc(it.tail) + '</small>' : ''}</span>${it.loc ? '' : '<span class="tb-nl">unlocated</span>'}</div>`).join('') || '<div class="tb-empty">Drop here</div>'}</div>
       </section>`;
     }).join('');
     root.scrollLeft = sx;
     root.querySelectorAll('.tb-list').forEach(l => { if (sy[l.dataset.r]) l.scrollTop = sy[l.dataset.r]; });
     const more = BV.state.routes.map(r => r.id).filter(r => !ids.includes(r));
-    $('tb-add').innerHTML = '<option value="">+ Ruta…</option>' + more.map(r => `<option value="${esc(r)}">${label(r)}</option>`).join('');
+    $('tb-add').innerHTML = '<option value="">+ Route…</option>' + more.map(r => `<option value="${esc(r)}">${label(r)}</option>`).join('');
     $('tb-add').hidden = !more.length;
   }
 
@@ -84,7 +86,7 @@
     if (!map || !info) return;
     const pn = pinOf(r, key), it = (M[r] || []).find(x => x.key === key);
     if (!pn || !it) { info.close(); return; }
-    info.setContent(`<div class="iw"><small>${label(r)} · parada #${it.order}</small><b>${esc(it.name)}${it.tail ? ' / ' + esc(it.tail) : ''}</b></div>`);
+    info.setContent(`<div class="iw"><small>${label(r)} · stop #${it.order}</small><b>${esc(it.name)}${it.tail ? ' / ' + esc(it.tail) : ''}</b></div>`);
     info.open({ map, anchor: pn.m });
     if (pan) map.panTo(pn.m.position);
   }
@@ -133,8 +135,13 @@
   // ---- mover
   function moveFail(e) {
     const m = String((e && e.message) || e || '');
-    if (/move_plan_stop/.test(m) && /(could not find|does not exist|not find the function|schema cache)/i.test(m)) return 'Falta correr el SQL 14 (mover entre rutas) en Supabase';
-    return 'No se guardó el cambio: ' + m;
+    if (/move_plan_stop/.test(m) && /(could not find|does not exist|not find the function|schema cache)/i.test(m)) return 'SQL 14 (move between routes) has not been run in Supabase';
+    const tr = m
+      .replace(/Esa parada ya no está en el plan de la ruta (\S+)/, 'That stop is no longer in the plan of route $1')
+      .replace(/La ruta (\S+) no tiene plan ese día/, 'Route $1 has no plan that day')
+      .replace(/La ruta (\S+) no existe/, 'Route $1 does not exist')
+      .replace(/Faltan datos del movimiento/, 'Move data is missing');
+    return 'The change was not saved: ' + tr;
   }
   function doMove(from, to, key, pos) {
     if (!applyMove(from, to, key, pos)) return;                  // ya estaba ahí
@@ -147,7 +154,7 @@
       Object.keys(rt).forEach(r => { const row = rowsNow.find(x => x.route_id === r); if (row && JSON.stringify(row.lines) !== JSON.stringify(rt[r])) { row.lines = rt[r]; sig = ''; redo = true; } });
     }).catch(e => { toast(moveFail(e), 'err'); needSync = true; }).then(() => {
       pending--;
-      if (!pending) { if (needSync) { needSync = false; fetchPlans(false); } else if (redo) { redo = false; refreshAll(false); } }
+      if (!pending) { loadMoves(); if (needSync) { needSync = false; fetchPlans(false); } else if (redo) { redo = false; refreshAll(false); } }
     });
   }
   let redo = false;
@@ -198,35 +205,53 @@
     });
   }
 
+  // ---- registro de movimientos: quién movió qué, de dónde a dónde
+  const who = id => !id ? '—' : (editors.get(id) || 'User');
+  const ltag = r => `<b class="ltag" style="--c:${col(r)};--t:${C.textOn(col(r))}">${label(r)}</b>`;
+  function renderLog() {
+    $('tb-logn').textContent = movesNow.length || '';
+    if (!$('dlg-log').open) return;
+    $('log-body').innerHTML = movesNow.map(m => {
+      const d = new Date(m.at), st = m.line && m.line.stop_id ? BV.state.stops.get(m.line.stop_id) : null, nm = st ? st.name : (m.line && m.line.raw) || '';
+      const det = m.from_route === m.to_route ? `${ltag(m.to_route)} <span>#${m.from_pos} → #${m.to_pos}</span>` : `${ltag(m.from_route)} <span>#${m.from_pos}</span> → ${ltag(m.to_route)} <span>#${m.to_pos}</span>`;
+      return `<div class="lrow"><time title="${esc(m.at)}">${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</time><span class="lwho">${esc(who(m.by))}</span><span class="lst">${esc(nm)}</span><span class="ldet">${det}</span></div>`;
+    }).join('') || '<p class="muted">No stop has been moved this day yet.</p>';
+  }
+  async function loadMoves() {
+    try { movesNow = await BV.data.movesForDate(date); renderLog(); } catch (e) { /* sin el SQL 14 no hay registro: el tablero sigue */ }
+  }
+
   // ---- datos
   async function fetchPlans(quiet) {
     if (pending || dragging) return;
     try {
-      const rows = await BV.data.loadPlansForDate(date);
+      const rows = await BV.data.loadPlansForDate(date); loadMoves();
       if (pending || dragging) return;                              // empezó un guardado mientras se leía: manda lo de pantalla
       rowsNow = rows;
       const s = JSON.stringify(rows.map(r => [r.route_id, r.lines])), changed = s !== sig; sig = s;
       if (sel && !linesOf(sel.r).some(l => keyOf(l) === sel.key)) sel = null;
-      $('tb-upd').textContent = 'Actualizado ' + new Date().toLocaleTimeString('es-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+      $('tb-upd').textContent = 'Updated ' + new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' });
       if (changed || !quiet) refreshAll(false);
-    } catch (e) { $('tb-upd').textContent = 'Sin conexión'; if (!quiet) toast('No se cargaron los planes: ' + (e.message || e), 'err'); }
+    } catch (e) { $('tb-upd').textContent = 'Offline'; if (!quiet) toast('Could not load the plans: ' + (e.message || e), 'err'); }
   }
   async function fullReload() { try { await BV.data.load(); await fetchPlans(false); } catch (e) { /* se reintenta */ } }
 
   async function copyRoutes(ids, what) {
     // Una ruta = una columna de texto. Varias = una columna por ruta del tablero; una ruta vacía (p. ej. sin conductor) deja su columna en blanco para que las demás no se corran.
-    if (!ids.some(r => linesOf(r).length)) { toast('No hay paradas para copiar', 'err'); return; }
+    if (!ids.some(r => linesOf(r).length)) { toast('No stops to copy', 'err'); return; }
     const text = ids.length === 1 ? BV.fmt.column(linesOf(ids[0])) : BV.fmt.grid(ids.map(linesOf));
     const ok = await BV.fmt.copy(text);
-    toast(ok ? `Copiado: ${what || ids.map(label).join(', ')}` : 'No se pudo copiar', ok ? '' : 'err');
+    toast(ok ? `Copied: ${what || ids.map(label).join(', ')}` : 'Could not copy', ok ? '' : 'err');
   }
 
   function wire() {
     $('tb-date').value = date;
-    $('tb-date').addEventListener('change', e => { if (!e.target.value) return; date = e.target.value; sel = null; sig = ''; extra.clear(); fetchPlans(false); });
+    $('tb-date').addEventListener('change', e => { if (!e.target.value) return; date = e.target.value; sel = null; sig = ''; extra.clear(); movesNow = []; renderLog(); fetchPlans(false); });
     $('tb-add').addEventListener('change', e => { const r = e.target.value; if (!r) return; extra.add(r); refreshAll(false); });
     $('tb-line').addEventListener('change', () => { layers.forEach((_, r) => clearLayer(r)); draw(false); });
     $('tb-copy').onclick = () => copyRoutes(shown());
+    $('tb-log').onclick = () => { $('dlg-log').showModal(); renderLog(); loadMoves(); };
+    $('log-close').onclick = () => $('dlg-log').close();
     $('tb-refresh').onclick = () => fullReload();
     const root = $('tb-cols');
     root.addEventListener('change', e => {
@@ -246,16 +271,17 @@
   }
 
   async function start() {
-    if (!(await BV.auth.session())) { location.href = 'index.html'; return; }
-    try { await BV.data.load(); } catch (e) { toast('No cargaron los datos: ' + (e.message || e), 'err'); return; }
+    if (!(await BV.auth.session())) { BV.auth.toLogin(); return; }
+    try { await BV.data.load(); } catch (e) { toast('Could not load the data: ' + (e.message || e), 'err'); return; }
     $('tb').hidden = false; wire();
+    editors = await BV.data.editors();
     await fetchPlans(false);
     const key = ls.get('bvMapsApiKey', null), msg = $('tb-msg');
-    if (!key) { msg.hidden = false; msg.textContent = 'Falta la llave de Google Maps. Ábrela primero en la app de Rutas (te la pide ahí) y vuelve aquí.'; return; }
+    if (!key) { msg.hidden = false; msg.textContent = 'Google Maps key missing. Open the Routes app first (it asks for it there) and come back here.'; return; }
     try {
       await BV.map.init(key, $('tb-map')); map = BV.map.gmap(); info = new google.maps.InfoWindow(); mapOk = true;
       refreshAll(true);
-    } catch (e) { msg.hidden = false; msg.textContent = 'El mapa no cargó: ' + (e.message || e); }
+    } catch (e) { msg.hidden = false; msg.textContent = 'The map did not load: ' + (e.message || e); }
   }
   document.addEventListener('DOMContentLoaded', start);
 })();

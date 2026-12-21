@@ -124,6 +124,19 @@
       return data;
     },
 
+    // Editores (id → nombre) para mostrar quién hizo cada cambio (SQL 15). Si falta ese SQL, devuelve vacío y se muestra «Usuario».
+    async editors() {
+      const { data, error } = await sb.from('editors').select('user_id,name');
+      if (error) return new Map();
+      return new Map((data || []).map(e => [e.user_id, e.name || '']));
+    },
+    // Movimientos de paradas de un día (SQL 14), el más reciente primero.
+    async movesForDate(date) {
+      const { data, error } = await sb.from('day_plan_moves').select('*').eq('plan_date', date).order('at', { ascending: false });
+      if (error) throw error;
+      return data || [];
+    },
+
     // Guarda el orden completo de una ruta (SQL 07). Lo que no venga en la lista queda al final.
     async setRouteOrder(routeId, ids, note = null) {
       const { error } = await sb.rpc('set_route_order', { p_route: routeId, p_order: ids, p_note: note });
