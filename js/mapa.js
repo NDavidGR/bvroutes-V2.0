@@ -55,7 +55,7 @@
     let nMiss = 0, h = '';
     act.forEach(r => {
       const d = data[r]; if (!d || !d.items.length) return; nMiss += d.missing.length;
-      h += `<div class="mp-mg" style="--c:${col(r)}">${label(r)} · ${d.items.length} paradas${d.missing.length ? ' · ' + d.missing.length + ' sin ubicar' : ''}</div>` + d.items.map(it => {
+      h += `<div class="mp-mg" style="--c:${col(r)}"><span>${label(r)} · ${d.items.length} paradas${d.missing.length ? ' · ' + d.missing.length + ' sin ubicar' : ''}</span><button type="button" class="lnk mp-cp" data-r="${esc(r)}" title="Copia el orden de ${label(r)} para pegarlo en su hoja del Excel">Copiar</button></div>` + d.items.map(it => {
         const isSel = sel && sel.r === r && sel.key === it.key;
         return `<div class="mp-it${isSel ? ' sel' : ''}${it.loc ? '' : ' noloc'}" data-r="${esc(r)}" data-key="${esc(it.key)}" style="--c:${col(r)}">
           <b class="grip" title="Arrastra para cambiar el orden">⠿</b><span class="mp-n">${it.order}</span><span class="mp-nm">${esc(it.name)}${it.tail ? ' <small>/ ' + esc(it.tail) + '</small>' : ''}</span>${it.loc ? '' : '<span class="mp-nl">sin ubicar</span>'}
@@ -256,7 +256,19 @@
     $('mp-none').onclick = () => { on.clear(); refreshAll(false); };
     $('mp-line').addEventListener('change', () => { layers.forEach((_, r) => clearLayer(r)); draw(false); g20(); });
     $('mp-g20t').addEventListener('change', () => { try { localStorage.setItem('bvMapaG20', $('mp-g20t').checked ? '1' : '0'); } catch (e) { /* sin almacenamiento */ } g20(); });
+    // Copiar el orden del día: una ruta (botón de su título) o todas las prendidas en columnas (botón de arriba), tal como están ahora en pantalla.
+    const linesOf = r => ((rowsNow.find(x => x.route_id === r) || {}).lines || []);
+    async function copyRoutes(ids, what) {
+      const act = ids.filter(r => linesOf(r).length);
+      if (!act.length) { toast('No hay paradas para copiar', 'err'); return; }
+      const text = act.length === 1 ? BV.fmt.column(linesOf(act[0])) : BV.fmt.grid(act.map(linesOf));
+      const ok = await BV.fmt.copy(text);
+      toast(ok ? `Copiado: ${what || act.map(label).join(', ')}` : 'No se pudo copiar', ok ? '' : 'err');
+    }
+    $('mp-board').addEventListener('click', () => { $('mp-board').href = 'tablero.html?date=' + date; });
+    $('mp-copy').onclick = () => copyRoutes(BV.state.routes.map(r => r.id).filter(r => on.has(r)));
     $('mp-miss').addEventListener('click', e => {
+      const cp = e.target.closest('.mp-cp'); if (cp) { copyRoutes([cp.dataset.r], label(cp.dataset.r)); return; }
       if (e.target.closest('.grip') || Date.now() - dragEnd < 300) return;       // el soltar de un arrastre no cuenta como clic
       const row = e.target.closest('.mp-it'); if (!row) return;
       const r = row.dataset.r, key = row.dataset.key;

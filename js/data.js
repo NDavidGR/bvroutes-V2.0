@@ -115,6 +115,15 @@
       if (error) throw error;
     },
 
+    // Mueve una parada del día a otra ruta (o dentro de la misma) en una sola operación (SQL 14).
+    // key = 's:<stop_id>' o 'r:<texto>'; pos = posición final (1 = primera), null = al final.
+    // Devuelve { event_id, routes: { <ruta>: [líneas nuevas] } } (o { noop: true, ... } si ya estaba ahí).
+    async movePlanStop(date, fromRoute, toRoute, key, pos = null) {
+      const { data, error } = await sb.rpc('move_plan_stop', { p_date: date, p_from: fromRoute, p_to: toRoute, p_key: key, p_pos: pos });
+      if (error) throw error;
+      return data;
+    },
+
     // Guarda el orden completo de una ruta (SQL 07). Lo que no venga en la lista queda al final.
     async setRouteOrder(routeId, ids, note = null) {
       const { error } = await sb.rpc('set_route_order', { p_route: routeId, p_order: ids, p_note: note });
