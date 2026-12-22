@@ -511,7 +511,7 @@
     $('pp-input').addEventListener('scroll', () => { if (!$('pp-ac').hidden) acOpen(); });
     $('pp-ac').addEventListener('mousedown', e => { const el = e.target.closest('.ac-i'); if (el) { e.preventDefault(); acPick(Number(el.dataset.i)); } });
     $('pp-map').onclick = openMap;
-    $('pp-all').onclick = () => { const w = window.open('mapa.html?date=' + date, 'bvLiveMap'); if (!w) toast('The browser blocked the window. Allow pop-ups for this site.', 'err'); else w.focus(); };
+    $('pp-all').addEventListener('click', () => { $('pp-all').href = 'mapa.html?date=' + date; });   // enlace normal: no lo frena el bloqueador de ventanas
     $('pp-board').addEventListener('click', () => { $('pp-board').href = 'tablero.html?date=' + date; });   // enlace normal: no lo frena el bloqueador de ventanas
     $('pm-close').onclick = () => $('dlg-map').close();
     $('pm-line').addEventListener('change', () => { if (mapReady && BV.map._items) BV.map.setLine($('pm-line').checked ? BV.map._items : null, C.ROUTE_COLORS[route] || '#555'); });
