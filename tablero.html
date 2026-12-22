@@ -6,19 +6,21 @@
 <title>BV Day board</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231b1c1e'/%3E%3Ctext x='16' y='22' font-size='16' text-anchor='middle' fill='%23FFC107' font-family='sans-serif' font-weight='700'%3EBV%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/styles.css?v=13">
-<link rel="stylesheet" href="css/tablero.css?v=2">
+<link rel="stylesheet" href="css/tablero.css?v=3">
 </head>
 <body class="boardpage">
 <div id="tb" hidden>
   <header class="top">
     <a href="plan.html" class="btn-ghost lnkbtn">← Plan</a>
     <h1><span>BV</span> Day board</h1>
+    <button id="tb-lock" class="btn-ghost sm tb-lock" aria-pressed="false" title="Lock the board so scrolling can never move a stop"></button>
+    <button id="tb-undo" class="btn-ghost sm" disabled title="Put the last stop you moved back where it was">↶ Undo</button>
     <input type="date" id="tb-date" aria-label="Date">
     <select id="tb-add" aria-label="Add a route to the board" title="Open a route with no stops that day so you can move stops into it"></select>
     <label class="chk"><input type="checkbox" id="tb-line" checked> Line</label>
     <button id="tb-log" class="btn-ghost sm" title="Who moved which stops this day">Moves <span id="tb-logn" class="tb-badge"></span></button>
     <button id="tb-copy" class="btn-ghost sm" title="Copies all routes on the board, one column per route, ready to paste into Excel">Copy all</button>
-    <span class="hint">drag from ⠿ to any route</span>
+    <span class="hint" id="tb-hint">drag from ⠿ to any route</span>
     <div class="spacer"></div>
     <span id="tb-upd" class="muted small"></span>
     <button id="tb-refresh" class="btn-ghost sm">Refresh</button>
@@ -39,6 +41,6 @@
 <script src="js/data.js?v=14"></script>
 <script src="js/planfmt.js?v=1"></script>
 <script src="js/map.js?v=12"></script>
-<script src="js/tablero.js?v=2"></script>
+<script src="js/tablero.js?v=3"></script>
 </body>
 </html>

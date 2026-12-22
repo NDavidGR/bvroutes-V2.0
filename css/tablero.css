@@ -53,3 +53,11 @@ body.boardpage #tb{height:100vh;height:100dvh;display:grid;grid-template-rows:au
 .ldet{display:flex;gap:6px;flex-wrap:wrap;align-items:center;color:var(--muted)}
 .ltag{background:var(--c);color:var(--t);border-radius:5px;padding:1px 6px;font-size:12px;font-weight:700}
 @media (max-width:700px){.lrow{grid-template-columns:62px 1fr;grid-template-areas:"t w" "s s" "d d"}.lrow time{grid-area:t}.lrow .lwho{grid-area:w}.lrow .lst{grid-area:s}.lrow .ldet{grid-area:d}}
+
+/* candado: con el tablero bloqueado las asas no capturan el dedo (el scroll funciona desde cualquier punto) */
+.tb-lock{font-weight:600;min-width:104px}
+.tb-lock.locked{background:#3a2a12;border-color:var(--amber);color:var(--amber)}
+.tb-lock.moving{background:#12301d;border-color:#4caf50;color:#8fe39a}
+.locked-board .tb-it .grip{touch-action:auto;cursor:default;opacity:.35}
+.locked-board .tb-it .grip:hover{color:var(--muted)}
+@media (pointer:coarse){.tb-lock,#tb-undo{min-height:40px;font-size:14px}}

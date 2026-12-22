@@ -22,6 +22,10 @@
   const layers = new Map();         // ruta -> { markers, line, pins, sig }
   let movesNow = [];               // movimientos del día (day_plan_moves), el más reciente primero
   let editors = new Map();          // id de usuario -> nombre (SQL 15)
+  const touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;   // móvil / tablet: arranca bloqueado y se vuelve a bloquear solo
+  const AUTOLOCK_MS = 30000;
+  let locked = touch, lockTimer = 0;
+  const undoStack = [];             // mis movimientos de esta sesión y este día: { from, to, key, fromPos }
 
   const col = r => C.ROUTE_COLORS[r] || '#888';
   const label = r => r === '9' ? '2WPB' : 'R' + r;
@@ -143,8 +147,29 @@
       .replace(/Faltan datos del movimiento/, 'Move data is missing');
     return 'The change was not saved: ' + tr;
   }
-  function doMove(from, to, key, pos) {
+  function setLock(v, why) {
+    locked = v; clearTimeout(lockTimer);
+    const b = $('tb-lock'); b.classList.toggle('locked', v); b.classList.toggle('moving', !v); b.setAttribute('aria-pressed', String(!v));
+    b.textContent = v ? '🔒 Locked' : '✋ Moving';
+    b.title = v ? 'Locked: scrolling can never move a stop. Tap to allow moving.' : 'Moving is on. Tap to lock the board.';
+    document.body.classList.toggle('locked-board', v);
+    $('tb-hint').textContent = v ? 'locked · tap 🔒 to move stops' : 'drag from ⠿ to any route';
+    if (!v && touch) lockTimer = setTimeout(() => { setLock(true); toast('Locked again (no moves for 30 s)'); }, AUTOLOCK_MS);
+    if (v && why) toast(why);
+  }
+  const touchLock = () => { if (!locked && touch) { clearTimeout(lockTimer); lockTimer = setTimeout(() => { setLock(true); toast('Locked again (no moves for 30 s)'); }, AUTOLOCK_MS); } };
+  function syncUndo() { const u = $('tb-undo'); u.disabled = !undoStack.length; u.title = undoStack.length ? 'Put the last stop you moved back where it was (' + undoStack.length + ' to undo)' : 'Nothing to undo'; }
+  function undoLast() {
+    const m = undoStack.pop(); syncUndo(); if (!m) return;
+    const here = linesOf(m.to).some(l => keyOf(l) === m.key);
+    if (!here) { toast('Can’t undo: that stop is no longer where you left it', 'err'); return; }
+    doMove(m.to, m.from, m.key, m.fromPos, true);
+    touchLock();
+  }
+  function doMove(from, to, key, pos, isUndo) {
+    const fi = linesOf(from).findIndex(l => keyOf(l) === key);
     if (!applyMove(from, to, key, pos)) return;                  // ya estaba ahí
+    if (!isUndo && fi >= 0) { undoStack.push({ from, to, key, fromPos: fi + 1 }); if (undoStack.length > 50) undoStack.shift(); syncUndo(); }
     sig = JSON.stringify(rowsNow.map(x => [x.route_id, x.lines]));
     sel = { r: to, key }; refreshAll(false); scrollToSel(); showInfo(to, key, false);
     pending++;
@@ -188,7 +213,7 @@
     };
     const stop = () => { cancelAnimationFrame(raf); clear(); if (ghost) { ghost.remove(); ghost = null; } dragging = false; dragEnd = Date.now(); };
     root.addEventListener('pointerdown', e => {
-      const g = e.target.closest('.grip'); if (!g || e.button > 0) return; e.preventDefault();
+      const g = e.target.closest('.grip'); if (!g || e.button > 0 || locked) return; e.preventDefault();
       try { g.setPointerCapture(e.pointerId); } catch (_) { /* sin captura */ }
       const row = g.closest('.tb-it'), rc = row.getBoundingClientRect(); dragging = true;
       ghost = row.cloneNode(true); ghost.classList.add('tb-ghost'); ghost.classList.remove('sel'); ghost.style.width = rc.width + 'px'; document.body.appendChild(ghost);
@@ -201,7 +226,7 @@
       if (!drag || e.pointerId !== drag.pid) return; drag.x = e.clientX; drag.y = e.clientY; mark();
       const d = drag; drag = null; const c = d.col, slot = d.slot; stop();
       if (!c || slot == null) return;
-      doMove(d.r, c.dataset.r, d.key, slot + 1);
+      doMove(d.r, c.dataset.r, d.key, slot + 1); touchLock();
     });
   }
 
@@ -246,13 +271,16 @@
 
   function wire() {
     $('tb-date').value = date;
-    $('tb-date').addEventListener('change', e => { if (!e.target.value) return; date = e.target.value; sel = null; sig = ''; extra.clear(); movesNow = []; renderLog(); fetchPlans(false); });
+    $('tb-date').addEventListener('change', e => { if (!e.target.value) return; date = e.target.value; sel = null; sig = ''; extra.clear(); movesNow = []; undoStack.length = 0; syncUndo(); renderLog(); fetchPlans(false); });
     $('tb-add').addEventListener('change', e => { const r = e.target.value; if (!r) return; extra.add(r); refreshAll(false); });
     $('tb-line').addEventListener('change', () => { layers.forEach((_, r) => clearLayer(r)); draw(false); });
     $('tb-copy').onclick = () => copyRoutes(shown());
     $('tb-log').onclick = () => { $('dlg-log').showModal(); renderLog(); loadMoves(); };
     $('log-close').onclick = () => $('dlg-log').close();
     $('tb-refresh').onclick = () => fullReload();
+    $('tb-lock').onclick = () => setLock(!locked);
+    $('tb-undo').onclick = undoLast;
+    setLock(locked); syncUndo();
     const root = $('tb-cols');
     root.addEventListener('change', e => {
       const v = e.target.closest('[data-vis]'); if (!v) return;
