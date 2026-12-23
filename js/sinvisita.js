@@ -76,7 +76,7 @@
     $('sv-warn').innerHTML = warn.map(w => `<p>${esc(w)}</p>`).join(''); $('sv-warn').hidden = !warn.length;
 
     $('sv-body').innerHTML = shown.map(r => `<tr>
-      <td><span class="nm">${esc(r.name)}</span>${HIDE_TYPES.has(r.type) ? `<span class="ty">${esc(r.type)}</span>` : ''}</td>
+      <td><span class="nm">${esc(r.name)}</span>${HIDE_TYPES.has(r.type) ? `<span class="ty">${esc(r.type)}</span>` : ''}<button type="button" class="sv-act" data-id="${esc(r.id)}" title="Take this store out of the active stops (asks first, nothing is deleted)">Deactivate</button></td>
       <td>${r.routes.length ? r.routes.map(chip).join('') : '<span class="noroute">no route</span>'}</td>
       <td>${r.last_plan ? esc(fmtDay(r.last_plan)) : '<span class="never">Never</span>'}</td>
       <td class="num">${r.days == null ? '—' : r.days}</td>
@@ -84,6 +84,30 @@
     $('sv-tbl').hidden = !shown.length;
     $('sv-none').hidden = !!shown.length;
     $('sv-none').textContent = data.rows.length ? 'No stores match these filters.' : `Every active store was in a plan in the last ${days} days. ✓`;
+  }
+
+  // ── Dar de baja una tienda (pide confirmación; no borra nada) ──
+  let offId = null;
+  function askOff(id) {
+    const r = data && data.rows.find(x => x.id === id); if (!r) return;
+    offId = id;
+    $('off-msg').innerHTML = `Deactivate <b>${esc(r.name)}</b>${r.routes.length ? ' (' + r.routes.map(x => 'R' + esc(x)).join(', ') + ')' : ''}? ` + (r.last_plan ? `Its last plan was ${esc(fmtDay(r.last_plan))}.` : 'It has never been in the saved plans.');
+    $('off-reason').value = ''; $('off-ok').disabled = false; $('off-ok').textContent = 'Deactivate';
+    $('dlg-off').showModal(); $('off-cancel').focus();
+  }
+  async function doOff() {
+    const id = offId, r = data && data.rows.find(x => x.id === id); if (!r) return $('dlg-off').close();
+    $('off-ok').disabled = true; $('off-ok').textContent = 'Deactivating…';
+    try {
+      const changed = await BV.data.deactivateStop(id, $('off-reason').value);
+      $('dlg-off').close();
+      if (!changed) { toast(`${r.name} was not changed: it is already inactive or your user cannot edit stores.`, 'err'); return; }
+      data.rows = data.rows.filter(x => x.id !== id); fillRoutes(); render();
+      toast(`${r.name} deactivated`);
+    } catch (e) {
+      $('off-ok').disabled = false; $('off-ok').textContent = 'Deactivate';
+      toast(/fetch|network|load failed/i.test(String(e.message || e)) ? 'No connection. The store was not deactivated.' : 'The store was not deactivated: ' + (e.message || e), 'err');
+    }
   }
 
   async function copyList() {
@@ -103,6 +127,10 @@
     $('sv-all').addEventListener('change', render);
     $('sv-copy').addEventListener('click', copyList);
     $('sv-refresh').addEventListener('click', load);
+    $('sv-body').addEventListener('click', e => { const b = e.target.closest('.sv-act'); if (b) askOff(b.dataset.id); });
+    $('off-cancel').addEventListener('click', () => $('dlg-off').close());
+    $('off-ok').addEventListener('click', doOff);
+    $('off-reason').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); doOff(); } });
   }
 
   (async function start() {

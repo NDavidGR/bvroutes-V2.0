@@ -141,6 +141,16 @@
       return m;
     },
 
+    // Da de baja una parada (active = false, con motivo opcional), igual que «Deactivate stop» del panel pero sin necesitar BV.data.load().
+    // La parada no se borra; queda en el Historial como «deactivate» con quién lo hizo. Devuelve true si cambió la fila (false: ya estaba inactiva o no tienes permiso).
+    async deactivateStop(id, reason) {
+      const { data, error } = await sb.from('stops')
+        .update({ active: false, deactivated_at: new Date().toISOString(), deactivated_reason: (reason || '').trim() || null })
+        .eq('id', id).eq('active', true).select('id');
+      if (error) throw error;
+      return (data || []).length === 1;
+    },
+
     // Tiendas activas que no entraron en ningún plan del día en los últimos `days` días (SQL 18). Solo editores.
     // Devuelve { meta: { today, days, first_plan, last_plan, plan_days, unrecognized }, rows: [{ id, name, type, routes, last_plan, days, plan_days }] }.
     async stopsNotVisited(days) {

@@ -6,7 +6,7 @@
 <title>BV Stores not visited</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231b1c1e'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='%23FFC107'%3EBV%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/styles.css?v=13">
-<link rel="stylesheet" href="css/sinvisita.css?v=1">
+<link rel="stylesheet" href="css/sinvisita.css?v=2">
 </head>
 <body class="svpage">
 <div id="sv" hidden>
@@ -35,7 +35,7 @@
       </table>
     </div>
     <p id="sv-none" class="muted sv-none" hidden></p>
-    <p class="muted small sv-foot">It shows which stores were in a day plan, not which ones were delivered. The date is the plan date. Only stores that are active today are listed.</p>
+    <p class="muted small sv-foot">It shows which stores were in a day plan, not which ones were delivered. The date is the plan date. Only stores that are active today are listed. “Deactivate” asks first and does not delete anything.</p>
   </main>
 
   <section id="sv-msg" class="sv-msg" hidden>
@@ -44,12 +44,21 @@
     <button id="sv-msg-retry" class="btn-ghost" hidden>Try again</button>
   </section>
 </div>
+<dialog id="dlg-off">
+  <div class="del-box">
+    <h2>Deactivate this store?</h2>
+    <p id="off-msg" class="del-msg"></p>
+    <p class="muted small">It is not deleted: it stops appearing in the active lists. You can bring it back from the Routes page: turn on “Show inactive”, open the store and press Reactivate.</p>
+    <label class="off-reason">Reason (optional)<input id="off-reason" placeholder="Closed, moved, …" maxlength="120" autocomplete="off"></label>
+    <div class="row del-actions"><button type="button" id="off-cancel" class="btn-ghost" autofocus>Cancel</button><button type="button" id="off-ok" class="btn-danger">Deactivate</button></div>
+  </div>
+</dialog>
 <div id="toast" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
 <script src="js/config.js?v=12"></script>
 <script src="js/auth.js?v=13"></script>
-<script src="js/data.js?v=17"></script>
+<script src="js/data.js?v=18"></script>
 <script src="js/planfmt.js?v=1"></script>
-<script src="js/sinvisita.js?v=1"></script>
+<script src="js/sinvisita.js?v=2"></script>
 </body>
 </html>
