@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BV Store opening times</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231b1c1e'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='%23FFC107'%3EBV%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/styles.css?v=13">
+<link rel="stylesheet" href="css/horarios.css?v=1">
+</head>
+<body class="hzpage">
+
+<section id="hz-login" class="login" hidden>
+  <form id="hz-login-form" autocomplete="on">
+    <h1><span>BV</span> Store opening times</h1>
+    <p class="muted small">Sign in with the user you were given.</p>
+    <label>Email<input id="hz-email" type="email" autocomplete="username" required></label>
+    <label>Password<input id="hz-password" type="password" autocomplete="current-password" required></label>
+    <button class="btn" type="submit">Sign in</button>
+    <p id="hz-login-err" class="err" role="alert"></p>
+  </form>
+</section>
+
+<div id="hz" hidden>
+  <header class="top">
+    <h1><span>BV</span> Store opening times</h1>
+    <div class="spacer"></div>
+    <span id="hz-who" class="muted small"></span>
+    <button id="hz-out" class="btn-ghost sm">Sign out</button>
+  </header>
+
+  <main class="hz-main">
+    <!-- 1. Elegir ruta -->
+    <section id="hz-routes-view">
+      <p class="hz-intro">Pick your route, then type the time each store <b>opens</b>. Once you save a time it is locked: only David can change it afterwards. Leave a store empty if you don’t know it.</p>
+      <p id="hz-total" class="muted small"></p>
+      <div id="hz-routes" class="hz-routes"></div>
+    </section>
+
+    <!-- 2. Tiendas de la ruta -->
+    <section id="hz-stops-view" hidden>
+      <div class="hz-bar">
+        <button id="hz-back" class="btn-ghost">← Routes</button>
+        <h2 id="hz-title"></h2>
+        <button id="hz-refresh" class="btn-ghost sm" title="Load the latest times saved by others">Refresh</button>
+      </div>
+      <div class="hz-tools">
+        <input id="hz-q" type="search" placeholder="Find a store" autocomplete="off" aria-label="Find a store">
+        <label class="chk"><input type="checkbox" id="hz-only"> Only stores without a time</label>
+        <span id="hz-count" class="muted small"></span>
+      </div>
+      <ul id="hz-list" class="hz-list"></ul>
+      <p id="hz-none" class="muted hz-none" hidden></p>
+    </section>
+
+    <!-- Mensajes: sin acceso, o error de carga -->
+    <section id="hz-msg" class="hz-msg" hidden>
+      <h2 id="hz-msg-title"></h2>
+      <p id="hz-msg-text"></p>
+      <button id="hz-msg-retry" class="btn-ghost" hidden>Try again</button>
+    </section>
+  </main>
+</div>
+
+<div id="toast" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
+<script src="js/config.js?v=12"></script>
+<script src="js/auth.js?v=13"></script>
+<script src="js/data.js?v=16"></script>
+<script src="js/horarios.js?v=1"></script>
+</body>
+</html>

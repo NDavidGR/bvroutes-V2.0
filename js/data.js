@@ -135,7 +135,30 @@
     async editors() {
       const { data, error } = await sb.from('editors').select('user_id,name');
       if (error) return new Map();
-      return new Map((data || []).map(e => [e.user_id, e.name || '']));
+      const m = new Map((data || []).map(e => [e.user_id, e.name || '']));
+      const v = await sb.from('vendors').select('user_id,name');     // vendedores (SQL 17); si falta ese SQL, se ignora
+      if (!v.error) (v.data || []).forEach(e => m.set(e.user_id, e.name || ''));
+      return m;
+    },
+
+    // ── Horarios de apertura que ponen los vendedores (SQL 17) ──
+    // Rutas con cuántas tiendas tienen y a cuántas les falta la hora: [{ id, name, destination, color, total, pending }]
+    async vendorRoutes() {
+      const { data, error } = await sb.rpc('vendor_routes');
+      if (error) throw error;
+      return data || [];
+    },
+    // Tiendas de una ruta: [{ id, name, opens_at: 'HH:MM' | null, set_by, set_at }]
+    async vendorStops(route) {
+      const { data, error } = await sb.rpc('vendor_stops', { p_route: route });
+      if (error) throw error;
+      return data || [];
+    },
+    // Pone la hora de apertura (formato 'HH:MM') si la tienda no tiene ninguna. Después queda cerrada para los vendedores.
+    async vendorSetHour(stopId, time) {
+      const { data, error } = await sb.rpc('vendor_set_hour', { p_stop: stopId, p_time: time });
+      if (error) throw error;
+      return data;
     },
     // Movimientos de paradas de un día (SQL 14), el más reciente primero.
     async movesForDate(date) {

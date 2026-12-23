@@ -1,0 +1,58 @@
+/* Horarios de apertura (página de los vendedores): se lee bien en el celular, con botones grandes. */
+body.hzpage{height:auto;min-height:100%}
+.hzpage #hz{min-height:100vh;min-height:100dvh}
+.hzpage .top{height:auto;min-height:52px;padding:8px 14px;gap:10px;position:sticky;top:0;z-index:5}
+.hzpage .top h1{font-size:17px}
+.sm{padding:6px 10px;font-size:13px}
+.hz-main{max-width:720px;margin:0 auto;padding:14px 14px 60px}
+.hz-intro{margin:6px 0 4px;line-height:1.45}
+
+/* rutas */
+.hz-routes{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:10px}
+.hz-route{display:grid;gap:8px;text-align:left;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);min-height:84px}
+.hz-route:hover{border-color:var(--c)}
+.hz-route .rh{display:flex;align-items:center;gap:8px}
+.hz-route .tag{background:var(--c);color:var(--t);border-radius:7px;padding:2px 9px;font-weight:700}
+.hz-route .rd{color:var(--muted);font-size:12px}
+.hz-route .rn{font-size:13px}
+.hz-route .rn b{font-variant-numeric:tabular-nums}
+.hz-prog{height:6px;border-radius:99px;background:var(--bg);overflow:hidden}
+.hz-prog i{display:block;height:100%;background:var(--ok);width:0}
+.hz-route.full{opacity:.7}
+
+/* barra de la ruta */
+.hz-bar{display:flex;align-items:center;gap:10px;margin:2px 0 10px}
+.hz-bar h2{margin:0;font-size:18px;flex:1;display:flex;align-items:center;gap:8px;min-width:0}
+.hz-bar .tag{background:var(--c);color:var(--t);border-radius:7px;padding:2px 9px;font-size:15px}
+.hz-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:10px}
+.hz-tools input[type=search]{flex:1 1 180px;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+
+/* tiendas */
+.hz-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.hz-it{display:grid;gap:8px;padding:10px 12px;border:1px solid var(--line);border-left:4px solid var(--c);border-radius:10px;background:var(--card)}
+.hz-it .nm{font-weight:600;overflow-wrap:anywhere}
+.hz-it .row1{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hz-it .row1 .nm{flex:1 1 150px;min-width:0}
+.hz-it .time{padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);min-height:44px;min-width:128px}
+.hz-it .btn{min-height:44px;padding:9px 16px}
+.hz-it .btn[disabled]{opacity:.4;cursor:default}
+.hz-it.done{background:color-mix(in srgb,var(--ok) 7%,var(--card))}
+.hz-it .lock{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hz-it .by{font-size:12px;color:var(--muted)}
+.hz-it .conf{display:grid;gap:8px;padding:10px;border:1px solid var(--amber);border-radius:8px;background:var(--bg)}
+.hz-it .conf p{margin:0;line-height:1.4}
+.hz-it .conf .acts{display:flex;gap:8px;flex-wrap:wrap}
+.hz-it .conf .btn,.hz-it .conf .btn-ghost{min-height:44px}
+.hz-it .conf .btn-ghost{padding:9px 16px}
+.hz-it .saving{color:var(--muted)}
+.hz-none{padding:24px 8px;text-align:center}
+
+/* mensajes */
+.hz-msg{margin:40px auto;max-width:460px;padding:22px;border:1px solid var(--line);border-radius:12px;background:var(--card);display:grid;gap:10px}
+.hz-msg h2{margin:0} .hz-msg p{margin:0;line-height:1.45;color:var(--muted)}
+
+@media (max-width:560px){
+  .hz-it .time{flex:1 1 130px}
+  .hz-it .row1 .btn{flex:1 1 100px}
+}
+@media (max-width:560px){ #hz-who{display:none} }
