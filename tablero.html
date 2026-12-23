@@ -6,7 +6,7 @@
 <title>BV Day board</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231b1c1e'/%3E%3Ctext x='16' y='22' font-size='16' text-anchor='middle' fill='%23FFC107' font-family='sans-serif' font-weight='700'%3EBV%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/styles.css?v=13">
-<link rel="stylesheet" href="css/tablero.css?v=3">
+<link rel="stylesheet" href="css/tablero.css?v=4">
 </head>
 <body class="boardpage">
 <div id="tb" hidden>
@@ -15,10 +15,11 @@
     <h1><span>BV</span> Day board</h1>
     <button id="tb-lock" class="btn-ghost sm tb-lock" aria-pressed="false" title="Lock the board so scrolling can never move a stop"></button>
     <button id="tb-undo" class="btn-ghost sm" disabled title="Put the last stop you moved back where it was">↶ Undo</button>
+    <button id="tb-del" class="btn-ghost sm tb-del" disabled title="Select a stop first. It asks before removing it from this day’s plan.">🗑 Remove</button>
     <input type="date" id="tb-date" aria-label="Date">
     <select id="tb-add" aria-label="Add a route to the board" title="Open a route with no stops that day so you can move stops into it"></select>
     <label class="chk"><input type="checkbox" id="tb-line" checked> Line</label>
-    <button id="tb-log" class="btn-ghost sm" title="Who moved which stops this day">Moves <span id="tb-logn" class="tb-badge"></span></button>
+    <button id="tb-log" class="btn-ghost sm" title="Who moved or removed which stops this day">Moves <span id="tb-logn" class="tb-badge"></span></button>
     <button id="tb-copy" class="btn-ghost sm" title="Copies all routes on the board, one column per route, ready to paste into Excel">Copy all</button>
     <span class="hint" id="tb-hint">drag from ⠿ to any route</span>
     <div class="spacer"></div>
@@ -31,16 +32,24 @@
   </div>
 </div>
 <dialog id="dlg-log" class="wide">
-  <div class="hist-head"><h2>Moves of the day</h2><button id="log-close" class="icon" aria-label="Close">✕</button></div>
+  <div class="hist-head"><h2>Moves and removals of the day</h2><button id="log-close" class="icon" aria-label="Close">✕</button></div>
   <div id="log-body" class="hist-body"></div>
+</dialog>
+<dialog id="dlg-del">
+  <div class="del-box">
+    <h2>Remove this stop from the plan?</h2>
+    <p id="del-msg" class="del-msg"></p>
+    <p class="muted small">It only comes out of this day’s plan. The store stays in the catalog with its pin, and you can add it back from the Plan page.</p>
+    <div class="row del-actions"><button type="button" id="del-cancel" class="btn-ghost" autofocus>Cancel</button><button type="button" id="del-ok" class="btn btn-danger">Remove</button></div>
+  </div>
 </dialog>
 <div id="toast" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
 <script src="js/config.js?v=12"></script>
 <script src="js/auth.js?v=13"></script>
-<script src="js/data.js?v=14"></script>
+<script src="js/data.js?v=15"></script>
 <script src="js/planfmt.js?v=1"></script>
 <script src="js/map.js?v=12"></script>
-<script src="js/tablero.js?v=3"></script>
+<script src="js/tablero.js?v=4"></script>
 </body>
 </html>

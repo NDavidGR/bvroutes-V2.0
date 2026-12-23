@@ -61,3 +61,15 @@ body.boardpage #tb{height:100vh;height:100dvh;display:grid;grid-template-rows:au
 .locked-board .tb-it .grip{touch-action:auto;cursor:default;opacity:.35}
 .locked-board .tb-it .grip:hover{color:var(--muted)}
 @media (pointer:coarse){.tb-lock,#tb-undo{min-height:40px;font-size:14px}}
+
+/* quitar una parada del plan del día (con confirmación) */
+.tb-del:not(:disabled){border-color:#c0392b;color:#ff8a80}
+.tb-del:disabled{opacity:.45}
+.btn.btn-danger{background:#c0392b;color:#fff}
+.btn.btn-danger:hover{background:#a93226}
+.del-box{display:grid;gap:12px}
+.del-box h2{margin:0;font-size:18px}
+.del-msg{margin:0;font-size:15px;line-height:1.4}
+.del-msg b{color:var(--amber)}
+.del-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:4px}
+@media (pointer:coarse){.tb-del{min-height:40px;font-size:14px}}

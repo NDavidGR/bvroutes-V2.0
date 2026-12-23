@@ -1,6 +1,7 @@
 /* Tablero del día: una columna por ruta (como la hoja ROUTE de BV) con el mapa al lado.
    Arrastras una parada desde ⠿ a cualquier columna (o dentro de la misma) y el cambio se guarda en el plan del día
-   con la función move_plan_stop (SQL 14): una sola operación que toca las dos rutas y deja el evento. El mapa se redibuja al instante. */
+   con la función move_plan_stop (SQL 14): una sola operación que toca las dos rutas y deja el evento. El mapa se redibuja al instante.
+   «Remove» saca la parada seleccionada del plan de ese día (tras confirmar) con remove_plan_stop (SQL 16); la tienda sigue en el catálogo. */
 (function () {
   const C = window.BV_CONFIG;
   const $ = id => document.getElementById(id);
@@ -85,6 +86,7 @@
   function markSel() {
     layers.forEach((L, r) => L.pins.forEach((pn, key) => pn.el.classList.toggle('selpin', !!(sel && sel.r === r && sel.key === key))));
     document.querySelectorAll('#tb-cols .tb-it').forEach(el => el.classList.toggle('sel', !!(sel && el.dataset.r === sel.r && el.dataset.key === sel.key)));
+    syncDel();
   }
   function showInfo(r, key, pan) {
     if (!map || !info) return;
@@ -134,12 +136,13 @@
     if (fit && any) map.fitBounds(b, 40);
     markSel();
   }
-  function refreshAll(fit) { renderCols(); draw(fit); if (sel) { markSel(); } }
+  function refreshAll(fit) { renderCols(); draw(fit); if (sel) { markSel(); } syncDel(); }
 
   // ---- mover
   function moveFail(e) {
     const m = String((e && e.message) || e || '');
-    if (/move_plan_stop/.test(m) && /(could not find|does not exist|not find the function|schema cache)/i.test(m)) return 'SQL 14 (move between routes) has not been run in Supabase';
+    if (/\bmove_plan_stop/.test(m) && /(could not find|does not exist|not find the function|schema cache)/i.test(m)) return 'SQL 14 (move between routes) has not been run in Supabase';
+    if (/\bremove_plan_stop/.test(m) && /(could not find|does not exist|not find the function|schema cache)/i.test(m)) return 'SQL 16 (remove a stop from the day plan) has not been run in Supabase';
     const tr = m
       .replace(/Esa parada ya no está en el plan de la ruta (\S+)/, 'That stop is no longer in the plan of route $1')
       .replace(/La ruta (\S+) no tiene plan ese día/, 'Route $1 has no plan that day')
@@ -183,6 +186,33 @@
     });
   }
   let redo = false;
+
+  // ---- quitar la parada seleccionada del plan del día (pide confirmación)
+  function syncDel() { const b = $('tb-del'); b.disabled = !sel; b.title = sel ? 'Remove the selected stop from this day’s plan (asks first)' : 'Select a stop first. It asks before removing it from this day’s plan.'; }
+  function askRemove() {
+    if (!sel) return;
+    const it = (M[sel.r] || []).find(x => x.key === sel.key); if (!it) return;
+    $('del-msg').innerHTML = `<b>${esc(it.name)}${it.tail ? ' / ' + esc(it.tail) : ''}</b> — ${label(sel.r)}, stop #${it.order}, ${esc(new Date(date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }))}.`;
+    $('dlg-del').dataset.r = sel.r; $('dlg-del').dataset.key = sel.key; $('dlg-del').showModal();
+  }
+  function doRemove(r, key) {
+    const row = rowsNow.find(x => x.route_id === r); if (!row) return;
+    const i = (row.lines || []).findIndex(l => keyOf(l) === key); if (i < 0) { toast('That stop is no longer in the plan', 'err'); return; }
+    const nm = (M[r] || []).find(x => x.key === key); const name = nm ? nm.name : 'Stop';
+    row.lines = row.lines.filter((_, k) => k !== i);
+    sig = JSON.stringify(rowsNow.map(x => [x.route_id, x.lines]));
+    sel = null; if (info) info.close(); refreshAll(false);
+    pending++;
+    chain = chain.then(() => BV.data.removePlanStop(date, r, key)).then(res => {
+      toast(`${name} removed from ${label(r)}`);
+      if (pending > 1) return;
+      const rt = (res && res.routes) || {};
+      Object.keys(rt).forEach(x => { const rw = rowsNow.find(y => y.route_id === x); if (rw && JSON.stringify(rw.lines) !== JSON.stringify(rt[x])) { rw.lines = rt[x]; sig = ''; redo = true; } });
+    }).catch(e => { toast(moveFail(e).replace('The change was not saved', 'The stop was not removed'), 'err'); needSync = true; }).then(() => {
+      pending--;
+      if (!pending) { loadMoves(); if (needSync) { needSync = false; fetchPlans(false); } else if (redo) { redo = false; refreshAll(false); } }
+    });
+  }
 
   // Arrastrar desde ⠿ a cualquier columna. Con el puntero (sirve con ratón y con el dedo).
   function enableDrag() {
@@ -238,9 +268,9 @@
     if (!$('dlg-log').open) return;
     $('log-body').innerHTML = movesNow.map(m => {
       const d = new Date(m.at), st = m.line && m.line.stop_id ? BV.state.stops.get(m.line.stop_id) : null, nm = st ? st.name : (m.line && m.line.raw) || '';
-      const det = m.from_route === m.to_route ? `${ltag(m.to_route)} <span>#${m.from_pos} → #${m.to_pos}</span>` : `${ltag(m.from_route)} <span>#${m.from_pos}</span> → ${ltag(m.to_route)} <span>#${m.to_pos}</span>`;
+      const det = m.action === 'remove' ? `${ltag(m.from_route)} <span>#${m.from_pos}</span> → <span class="lrm">removed from the plan</span>` : m.from_route === m.to_route ? `${ltag(m.to_route)} <span>#${m.from_pos} → #${m.to_pos}</span>` : `${ltag(m.from_route)} <span>#${m.from_pos}</span> → ${ltag(m.to_route)} <span>#${m.to_pos}</span>`;
       return `<div class="lrow"><time title="${esc(m.at)}">${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</time><span class="lwho">${esc(who(m.by))}</span><span class="lst">${esc(nm)}</span><span class="ldet">${det}</span></div>`;
-    }).join('') || '<p class="muted">No stop has been moved this day yet.</p>';
+    }).join('') || '<p class="muted">No stop has been moved or removed this day yet.</p>';
   }
   async function loadMoves() {
     try { movesNow = await BV.data.movesForDate(date); renderLog(); } catch (e) { /* sin el SQL 14 no hay registro: el tablero sigue */ }
@@ -271,7 +301,7 @@
 
   function wire() {
     $('tb-date').value = date;
-    $('tb-date').addEventListener('change', e => { if (!e.target.value) return; date = e.target.value; sel = null; sig = ''; extra.clear(); movesNow = []; undoStack.length = 0; syncUndo(); renderLog(); fetchPlans(false); });
+    $('tb-date').addEventListener('change', e => { if (!e.target.value) return; date = e.target.value; sel = null; syncDel(); sig = ''; extra.clear(); movesNow = []; undoStack.length = 0; syncUndo(); renderLog(); fetchPlans(false); });
     $('tb-add').addEventListener('change', e => { const r = e.target.value; if (!r) return; extra.add(r); refreshAll(false); });
     $('tb-line').addEventListener('change', () => { layers.forEach((_, r) => clearLayer(r)); draw(false); });
     $('tb-copy').onclick = () => copyRoutes(shown());
@@ -280,6 +310,9 @@
     $('tb-refresh').onclick = () => fullReload();
     $('tb-lock').onclick = () => setLock(!locked);
     $('tb-undo').onclick = undoLast;
+    $('tb-del').onclick = askRemove;
+    $('del-cancel').onclick = () => $('dlg-del').close();
+    $('del-ok').onclick = () => { const d = $('dlg-del'), r = d.dataset.r, key = d.dataset.key; d.close(); doRemove(r, key); };
     setLock(locked); syncUndo();
     const root = $('tb-cols');
     root.addEventListener('change', e => {

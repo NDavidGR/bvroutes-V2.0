@@ -124,6 +124,13 @@
       return data;
     },
 
+    // Quita una parada del plan del día de una ruta (SQL 16). La tienda sigue en el catálogo. Devuelve { event_id, routes: { <ruta>: [líneas que quedaron] } }.
+    async removePlanStop(date, route, key) {
+      const { data, error } = await sb.rpc('remove_plan_stop', { p_date: date, p_route: route, p_key: key });
+      if (error) throw error;
+      return data;
+    },
+
     // Editores (id → nombre) para mostrar quién hizo cada cambio (SQL 15). Si falta ese SQL, devuelve vacío y se muestra «Usuario».
     async editors() {
       const { data, error } = await sb.from('editors').select('user_id,name');
