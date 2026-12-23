@@ -141,6 +141,14 @@
       return m;
     },
 
+    // Tiendas activas que no entraron en ningún plan del día en los últimos `days` días (SQL 18). Solo editores.
+    // Devuelve { meta: { today, days, first_plan, last_plan, plan_days, unrecognized }, rows: [{ id, name, type, routes, last_plan, days, plan_days }] }.
+    async stopsNotVisited(days) {
+      const { data, error } = await sb.rpc('stops_not_visited', { p_days: days });
+      if (error) throw error;
+      return data;
+    },
+
     // ── Horarios de apertura que ponen los vendedores (SQL 17) ──
     // Rutas con cuántas tiendas tienen y a cuántas les falta la hora: [{ id, name, destination, color, total, pending }]
     async vendorRoutes() {

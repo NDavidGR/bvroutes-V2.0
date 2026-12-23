@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BV Stores not visited</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231b1c1e'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='%23FFC107'%3EBV%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/styles.css?v=13">
+<link rel="stylesheet" href="css/sinvisita.css?v=1">
+</head>
+<body class="svpage">
+<div id="sv" hidden>
+  <header class="top">
+    <a href="index.html" class="btn-ghost lnkbtn">← Routes</a>
+    <h1><span>BV</span> Stores not visited</h1>
+    <div class="spacer"></div>
+    <span id="sv-upd" class="muted small"></span>
+    <button id="sv-refresh" class="btn-ghost sm">Refresh</button>
+  </header>
+
+  <main class="sv-main">
+    <div class="sv-tools">
+      <label class="sv-days">Not in any plan for <input id="sv-n" type="number" min="1" max="365" step="1" value="60" inputmode="numeric" aria-label="Days without a visit"> days or more</label>
+      <input id="sv-q" type="search" placeholder="Find a store" autocomplete="off" aria-label="Find a store">
+      <select id="sv-route" aria-label="Route"></select>
+      <label class="chk" title="By default only customers and stops without a type are listed"><input type="checkbox" id="sv-all"> Include vendors, freight and warehouse</label>
+      <button id="sv-copy" class="btn-ghost sm" title="Copies the list shown, ready to paste into Excel">Copy list</button>
+    </div>
+    <p id="sv-sum" class="sv-sum"></p>
+    <div id="sv-warn" class="sv-warn" hidden></div>
+    <div class="sv-scroll">
+      <table id="sv-tbl" class="sv-tbl">
+        <thead><tr><th>Store</th><th>Routes</th><th>Last in a plan</th><th class="num">Days ago</th><th class="num">Days in plans</th></tr></thead>
+        <tbody id="sv-body"></tbody>
+      </table>
+    </div>
+    <p id="sv-none" class="muted sv-none" hidden></p>
+    <p class="muted small sv-foot">It shows which stores were in a day plan, not which ones were delivered. The date is the plan date. Only stores that are active today are listed.</p>
+  </main>
+
+  <section id="sv-msg" class="sv-msg" hidden>
+    <h2 id="sv-msg-title"></h2>
+    <p id="sv-msg-text"></p>
+    <button id="sv-msg-retry" class="btn-ghost" hidden>Try again</button>
+  </section>
+</div>
+<div id="toast" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
+<script src="js/config.js?v=12"></script>
+<script src="js/auth.js?v=13"></script>
+<script src="js/data.js?v=17"></script>
+<script src="js/planfmt.js?v=1"></script>
+<script src="js/sinvisita.js?v=1"></script>
+</body>
+</html>
